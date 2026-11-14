@@ -1,618 +1,662 @@
-"""
-core_backend.py (Kompatibel mit mcp 2.x MCPServer & Python 3.14)
-Vollständiges FastAPI-Backend inkl. AAS-Extraktion, InfluxDB-Zeitreihen,
-DPP-Generator, MCP-Server (mcp 2.x) und reaktivem KI-Chatbot-Webinterface.
-"""
-
 import hashlib
-import inspect
 import json
+import re
 import os
-from datetime import datetime, timedelta, timezone
-from typing import Any, Callable, Optional
+from datetime import datetime, timezone
+from typing import Any, Dict, Optional
+
 import httpx
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
+import uvicorn
 
-# Unterstützung für mcp 2.x (MCPServer) sowie Fallback für mcp 1.x (FastMCP)
 try:
-    from mcp.server.mcpserver import MCPServer
-    mcp = MCPServer("HTW-SupplyChain-MCP")
-except ImportError:
     from mcp.server.fastmcp import FastMCP
-    mcp = FastMCP("HTW-SupplyChain-MCP")
-
-# Optionaler InfluxDB-Client (fällt automatisch auf Simulation zurück, falls DB offline)
-try:
-    from influxdb_client import InfluxDBClient, Point, WritePrecision
-    from influxdb_client.client.write_api import SYNCHRONOUS
-    INFLUX_LIB_AVAILABLE = True
+    mcp_server = FastMCP("HTW-Core-SupplyChain-Agent")
 except ImportError:
-    INFLUX_LIB_AVAILABLE = False
+    mcp_server = None
 
-app = FastAPI(title="HTW Core Backend + MCP 2.x Chatbot", version="2.1.0")
+MOCK_DB_BASE_URL = "http://127.0.0.1:8001"
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+# --- GLOBALE LLM KONFIGURATION ---
+LLM_API_KEY = os.getenv("LLM_API_KEY", "")
+LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://api.groq.com/openai/v1")
+LLM_MODEL = os.getenv("LLM_MODEL", "openai/gpt-oss-120b")
+LLM_PROVIDER = "fallback"
+
+app = FastAPI(
+    title="HTW Core Backend & MCP 2.x Agent",
+    version="3.0.0" # UI Overhaul
 )
 
-INFLUX_URL = "http://127.0.0.1:8086"
-INFLUX_TOKEN = "htw-secret-influx-token-2026"
-INFLUX_ORG = "htw-dresden"
-INFLUX_BUCKET = "process-data"
+CHAT_MEMORY: list[Dict[str, str]] = []
+LAST_ACTIVE_PART: str = "U-1042"
 
-# Optional: Lokales LLM (Ollama) für freie Textformulierung
-OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434/api/chat")
-OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2")
+SYSTEM_PROMPT = """Du bist der intelligente KI-Qualitäts- und Supply-Chain-Agent der HTW Dresden (Industrie 4.0 Demonstrator).
+Du führst natürliche, freundliche und präzise Gespräche auf Deutsch.
+- Wenn der Nutzer dich begrüßt, Smalltalk hält oder allgemeine Fragen stellt, antworte locker und natürlich (ohne Tool-Aufruf).
+- Wenn der Nutzer Fragen zu Bauteilen (z. B. U-1042), Klebstoff-Chargen, Prozessfenstern, Fehlern (RMA) oder Statistiken stellt, nutze zwingend deine Tools.
+- Gib niemals JSON-Blöcke aus, fasse Tool-Daten natürlich zusammen und hebe wichtige Werte **fett** hervor."""
 
 
-# =====================================================================
-# 1. DEINE BESTEHENDE AAS-SHELL (DMP DES KLEBSTOFFS)
-# =====================================================================
-EXISTING_DMP_AAS = {
-    "assetAdministrationShells": [
-        {
-            "modelType": "AssetAdministrationShell",
-            "idShort": "AAS_Adhesive_1049281_CH-2610-412",
-            "id": "https://chemtech-solutions.de/ids/aas/1049281/CH-2610-412",
-            "assetInformation": {
-                "assetKind": "Instance",
-                "globalAssetId": "https://chemtech-solutions.de/ids/asset/1049281_CH-2610-412"
-            }
-        }
-    ],
+# --- 1. FALLBACKS & DATEN-MOCKING ---
+FALLBACK_TRACE = {
+    "U-1042": {
+        "part_id": "U-1042", "run_id": "RUN-2026-0088", "charg": "CH-2610-412",
+        "htw_oven_min_limit": 160.0, "measured_min_temp": 161.2, "measured_max_temp": 174.5,
+        "measured_avg_temp": 169.8, "hold_duration_min": 50, "violation_minutes": 8,
+        "anomaly_type": "UNDER_TEMP_DMP", "oven_energy_kg_co2e": 1.85
+    }
+}
+FALLBACK_DMP_AAS = {
+    "assetAdministrationShells": [],
     "submodels": [
-        {
-            "modelType": "Submodel",
-            "idShort": "Nameplate_ERP",
-            "id": "https://chemtech-solutions.de/ids/sm/nameplate_erp/CH-2610-412",
-            "submodelElements": [
-                {"modelType": "Property", "idShort": "MATNR", "valueType": "xs:string", "value": "000000000001049281"},
-                {"modelType": "Property", "idShort": "MAKTX", "valueType": "xs:string", "value": "StructaBond 4K-Epoxid Strukturkleber"},
-                {"modelType": "Property", "idShort": "CHARG", "valueType": "xs:string", "value": "CH-2610-412"},
-                {"modelType": "Property", "idShort": "ManufacturerName", "valueType": "xs:string", "value": "ChemTech Solutions GmbH (TUD Stub)"}
-            ]
-        },
-        {
-            "modelType": "Submodel",
-            "idShort": "DigitalMaterialPass",
-            "id": "https://chemtech-solutions.de/ids/sm/dmp/CH-2610-412",
-            "submodelElements": [
-                {"modelType": "Property", "idShort": "CuringTemperature_Celsius", "valueType": "xs:double", "value": "175.0"},
-                {"modelType": "Property", "idShort": "MinTemperature_Celsius", "valueType": "xs:double", "value": "165.0"},
-                {"modelType": "Property", "idShort": "MaxTemperature_Celsius", "valueType": "xs:double", "value": "190.0"},
-                {"modelType": "Property", "idShort": "CuringDuration_Minutes", "valueType": "xs:integer", "value": "22"},
-                {"modelType": "Property", "idShort": "Viscosity_Pas", "valueType": "xs:integer", "value": "1280"},
-                {"modelType": "Property", "idShort": "ProductCarbonFootprint_kgCO2e", "valueType": "xs:double", "value": "1.88"},
-                {"modelType": "Property", "idShort": "RecycledContent_Percent", "valueType": "xs:double", "value": "24.0"}
-            ]
-        }
+        {"idShort": "MaterialMasterData", "submodelElements": [
+            {"idShort": "ManufacturerName", "value": "ChemTech Solutions"},
+            {"idShort": "ProductName", "value": "StructaBond 4K-Epoxid"},
+            {"idShort": "MATNR", "value": "000000000001049281"},
+            {"idShort": "CHARG", "value": "CH-2610-412"}
+        ]},
+        {"idShort": "TechnicalProcessWindow", "submodelElements": [
+            {"idShort": "MinCuringTemp_C", "value": 165.0},
+            {"idShort": "MaxCuringTemp_C", "value": 185.0},
+            {"idShort": "MinHoldTime_Min", "value": 45}
+        ]},
+        {"idShort": "ProductCarbonFootprint", "submodelElements": [
+            {"idShort": "PCF_CradleToGate_kgCO2e", "value": 4.2}
+        ]}
     ]
 }
 
 
-# =====================================================================
-# 2. AAS-EXTRAKTION & INFLUXDB-ZEITREIHEN-ABFRAGE
-# =====================================================================
-def extract_from_aas(aas_env: dict, submodel_id_short: str, prop_id_short: str) -> Optional[str]:
-    for sm in aas_env.get("submodels", []):
-        if sm.get("idShort") == submodel_id_short:
-            for elem in sm.get("submodelElements", []):
-                if elem.get("idShort") == prop_id_short:
-                    return elem.get("value")
-    return None
+def check_mock_db_online() -> bool:
+    try:
+        with httpx.Client(timeout=1.2) as c: return c.get(f"{MOCK_DB_BASE_URL}/erp/stats/summary").status_code == 200
+    except: return False
 
 
-def parse_dmp_parameters() -> dict:
-    raw_json = json.dumps(EXISTING_DMP_AAS, sort_keys=True).encode("utf-8")
-    snapshot_hash = hashlib.sha256(raw_json).hexdigest()
-    return {
-        "matnr": extract_from_aas(EXISTING_DMP_AAS, "Nameplate_ERP", "MATNR"),
-        "maktx": extract_from_aas(EXISTING_DMP_AAS, "Nameplate_ERP", "MAKTX"),
-        "lot_id": extract_from_aas(EXISTING_DMP_AAS, "Nameplate_ERP", "CHARG"),
-        "manufacturer": extract_from_aas(EXISTING_DMP_AAS, "Nameplate_ERP", "ManufacturerName"),
-        "target_temp_c": float(extract_from_aas(EXISTING_DMP_AAS, "DigitalMaterialPass", "CuringTemperature_Celsius") or 175.0),
-        "min_temp_c": float(extract_from_aas(EXISTING_DMP_AAS, "DigitalMaterialPass", "MinTemperature_Celsius") or 165.0),
-        "max_temp_c": float(extract_from_aas(EXISTING_DMP_AAS, "DigitalMaterialPass", "MaxTemperature_Celsius") or 190.0),
-        "curing_duration_min": int(extract_from_aas(EXISTING_DMP_AAS, "DigitalMaterialPass", "CuringDuration_Minutes") or 22),
-        "viscosity_pas": int(extract_from_aas(EXISTING_DMP_AAS, "DigitalMaterialPass", "Viscosity_Pas") or 1280),
-        "pcf_kg_co2e": float(extract_from_aas(EXISTING_DMP_AAS, "DigitalMaterialPass", "ProductCarbonFootprint_kgCO2e") or 1.88),
-        "recycled_pct": float(extract_from_aas(EXISTING_DMP_AAS, "DigitalMaterialPass", "RecycledContent_Percent") or 24.0),
-        "dmp_aas_id": EXISTING_DMP_AAS["assetAdministrationShells"][0]["id"],
-        "dmp_sha256": snapshot_hash
+def fetch_erp_trace(part_id: str) -> Dict[str, Any]:
+    part_id = part_id.upper().strip()
+    try:
+        with httpx.Client(timeout=2.0) as client:
+            resp = client.get(f"{MOCK_DB_BASE_URL}/erp/trace/{part_id}")
+            if resp.status_code == 200:
+                d = resp.json()
+                d["_source"] = "SQLite HTTP"
+                return d
+    except: pass
+    if part_id in FALLBACK_TRACE:
+        d = dict(FALLBACK_TRACE[part_id])
+        d["_source"] = "Lokaler Fallback"
+        return d
+    raise KeyError(f"Bauteil {part_id} unbekannt.")
+
+
+def fetch_tud_dmp_aas(charg: str) -> Dict[str, Any]:
+    try:
+        with httpx.Client(timeout=2.0) as c:
+            r = c.get(f"{MOCK_DB_BASE_URL}/tud/aas/dmp/{charg.upper().strip()}")
+            if r.status_code == 200: return r.json()
+    except: pass
+    return FALLBACK_DMP_AAS
+
+
+def parse_dmp_submodels(dmp_aas: Dict[str, Any]) -> Dict[str, Any]:
+    ext = {
+        "manufacturer": "ChemTech", "product_name": "StructaBond", "matnr": "000000000001049281",
+        "charg": "CH-2610-412", "min_temp": 165.0, "max_temp": 185.0, "min_hold_min": 45, "pcf_kg_co2e": 4.2
     }
+    for sm in dmp_aas.get("submodels", []):
+        for el in sm.get("submodelElements", []):
+            k, v = el.get("idShort"), el.get("value")
+            if k == "ManufacturerName": ext["manufacturer"] = v
+            elif k == "ProductName": ext["product_name"] = v
+            elif k == "MATNR": ext["matnr"] = v
+            elif k == "CHARG": ext["charg"] = v
+            elif k == "MinCuringTemp_C": ext["min_temp"] = float(v)
+            elif k == "MaxCuringTemp_C": ext["max_temp"] = float(v)
+            elif k == "MinHoldTime_Min": ext["min_hold_min"] = int(v)
+            elif k == "PCF_CradleToGate_kgCO2e": ext["pcf_kg_co2e"] = float(v)
+    ext["sha256_hash"] = hashlib.sha256(json.dumps(dmp_aas, sort_keys=True).encode()).hexdigest()
+    return ext
 
 
-def query_influx_process_data(unit_id: str) -> dict:
-    """
-    Holt die Ofen-Zeitreihen aus der InfluxDB (und schreibt sie beim ersten Aufruf hinein).
-    - U-1042: Fehlerfall (8 Minuten Temperaturabfall auf 161.2 °C -> unter DMP-Limit 165 °C,
-              aber über HTW-Ausschussgrenze 158 °C -> Feldausfall beim Kunden).
-    - Andere Units (z. B. U-1043): Optimaler Durchlauf bei ~175.0 °C.
-    """
-    dmp = parse_dmp_parameters()
-    duration = dmp["curing_duration_min"]
-    target = dmp["target_temp_c"]
-    min_limit = dmp["min_temp_c"]
-    max_limit = dmp["max_temp_c"]
-    run_id = "RUN-2026-88" if unit_id.upper() == "U-1042" else "RUN-2026-99"
-
-    base_time = datetime.now(timezone.utc) - timedelta(minutes=duration)
-    series = []
-    for minute in range(duration):
-        ts = (base_time + timedelta(minutes=minute)).strftime("%Y-%m-%dT%H:%M:%SZ")
-        if unit_id.upper() == "U-1042" and 10 <= minute < 18:
-            temp = 161.2  # 8 Min. Unterschreitung des DMP-Mindestwerts
-        else:
-            temp = round(target + ((minute % 3) - 1) * 0.4, 1)
-        series.append({"minute": minute + 1, "timestamp": ts, "temperature_c": temp})
-
-    influx_source = "InfluxDB Simulation (Fallback aktiv, da Port 8086 offline)"
-    if INFLUX_LIB_AVAILABLE:
-        try:
-            client = InfluxDBClient(url=INFLUX_URL, token=INFLUX_TOKEN, org=INFLUX_ORG, timeout=1200)
-            if client.ping():
-                write_api = client.write_api(write_options=SYNCHRONOUS)
-                points = [
-                    Point("oven_curing")
-                    .tag("unitId", unit_id.upper())
-                    .tag("runId", run_id)
-                    .tag("supplierLotId", dmp["lot_id"])
-                    .field("temperature_c", float(pt["temperature_c"]))
-                    .time(pt["timestamp"], WritePrecision.S)
-                    for pt in series
-                ]
-                write_api.write(bucket=INFLUX_BUCKET, org=INFLUX_ORG, record=points)
-                influx_source = f"Live InfluxDB ({INFLUX_URL}, Bucket: {INFLUX_BUCKET})"
-            client.close()
-        except Exception:
-            pass
-
-    temps = [pt["temperature_c"] for pt in series]
-    min_t, max_t = min(temps), max(temps)
-    mean_t = round(sum(temps) / len(temps), 2)
-    mins_below = sum(1 for t in temps if t < min_limit)
-    mins_above = sum(1 for t in temps if t > max_limit)
-    mins_outside = mins_below + mins_above
-
-    htw_scrap_limit = 158.0
-    decision = "SCRAP" if min_t < htw_scrap_limit else ("SELLABLE_WITH_TOLERANCE" if mins_outside > 0 else "PASS_OPTIMAL")
-
+def build_dpp_aas(part_id: str) -> Dict[str, Any]:
+    trace = fetch_erp_trace(part_id)
+    dmp = parse_dmp_submodels(fetch_tud_dmp_aas(trace["charg"]))
+    ok = (trace["measured_min_temp"] >= dmp["min_temp"] and trace["measured_max_temp"] <= dmp["max_temp"])
     return {
-        "unit_id": unit_id.upper(),
-        "run_id": run_id,
-        "influx_source": influx_source,
-        "min_temp_c": min_t,
-        "max_temp_c": max_t,
-        "mean_temp_c": mean_t,
-        "minutes_below_dmp_limit": mins_below,
-        "minutes_outside_window": mins_outside,
-        "htw_scrap_threshold_c": htw_scrap_limit,
-        "quality_decision": decision,
-        "time_series": series
-    }
-
-
-def build_dpp_aas(unit_id: str) -> dict:
-    """Erstellt aus der AAS-Shell (DMP) + InfluxDB-Daten den Digitalen Produktpass (DPP)."""
-    unit_id = unit_id.upper()
-    dmp = parse_dmp_parameters()
-    kpis = query_influx_process_data(unit_id)
-    total_pcf = round(dmp["pcf_kg_co2e"] + 0.42, 2)
-
-    return {
-        "assetAdministrationShells": [
-            {
-                "modelType": "AssetAdministrationShell",
-                "idShort": f"DPP_HTW_Product_{unit_id}",
-                "id": f"https://htw-dresden.de/ids/aas/dpp/{unit_id}",
-                "assetInformation": {
-                    "assetKind": "Instance",
-                    "globalAssetId": f"https://htw-dresden.de/ids/asset/sensor_housing_{unit_id}",
-                    "specificAssetIds": [
-                        {"name": "unitId", "value": unit_id},
-                        {"name": "runId", "value": kpis["run_id"]},
-                        {"name": "supplierLotId", "value": dmp["lot_id"]}
-                    ]
-                }
-            }
-        ],
+        "modelType": "AssetAdministrationShellEnvironment",
+        "summaryKpis": {
+            "partId": part_id, "batchCharg": trace["charg"], "anomalyType": trace.get("anomaly_type", "UNKNOWN"),
+            "measuredRangeC": f"{trace['measured_min_temp']} - {trace['measured_max_temp']} °C",
+            "allowedWindowC": f"{dmp['min_temp']} - {dmp['max_temp']} °C",
+            "dmpCompliant": ok, "totalPcfKgCo2e": round(dmp["pcf_kg_co2e"] + trace["oven_energy_kg_co2e"], 2)
+        },
+        "assetAdministrationShells": [{"idShort": f"DPP_{part_id}"}],
         "submodels": [
-            {
-                "modelType": "Submodel",
-                "idShort": "Nameplate",
-                "id": f"https://htw-dresden.de/ids/sm/nameplate/{unit_id}",
-                "submodelElements": [
-                    {"modelType": "Property", "idShort": "ProductUnitId", "valueType": "xs:string", "value": unit_id},
-                    {"modelType": "Property", "idShort": "ProductName", "valueType": "xs:string", "value": "HTW Smart-Sensorgehäuse (Geklebt)"},
-                    {"modelType": "Property", "idShort": "ManufacturerName", "valueType": "xs:string", "value": "HTW Dresden - Diskrete Fertigung"}
-                ]
-            },
-            {
-                "modelType": "Submodel",
-                "idShort": "MaterialInputs",
-                "id": f"https://htw-dresden.de/ids/sm/material_inputs/{unit_id}",
-                "submodelElements": [
-                    {"modelType": "Property", "idShort": "SupplierMaterialName", "valueType": "xs:string", "value": dmp["maktx"]},
-                    {"modelType": "Property", "idShort": "SupplierMaterialNumber_MATNR", "valueType": "xs:string", "value": dmp["matnr"]},
-                    {"modelType": "Property", "idShort": "SupplierLotId", "valueType": "xs:string", "value": dmp["lot_id"]},
-                    {"modelType": "Property", "idShort": "DmpAasReference", "valueType": "xs:string", "value": dmp["dmp_aas_id"]},
-                    {"modelType": "Property", "idShort": "DmpSnapshotSha256", "valueType": "xs:string", "value": dmp["dmp_sha256"]}
-                ]
-            },
-            {
-                "modelType": "Submodel",
-                "idShort": "ProductionProcess",
-                "id": f"https://htw-dresden.de/ids/sm/production_process/{unit_id}",
-                "submodelElements": [
-                    {"modelType": "Property", "idShort": "ProductionRunId", "valueType": "xs:string", "value": kpis["run_id"]},
-                    {"modelType": "Property", "idShort": "DataSource", "valueType": "xs:string", "value": kpis["influx_source"]},
-                    {"modelType": "Property", "idShort": "TargetCuringTemp_Celsius", "valueType": "xs:double", "value": str(dmp["target_temp_c"])},
-                    {"modelType": "Property", "idShort": "AllowedWindowMin_Celsius", "valueType": "xs:double", "value": str(dmp["min_temp_c"])},
-                    {"modelType": "Property", "idShort": "MeasuredMinTemp_Celsius", "valueType": "xs:double", "value": str(kpis["min_temp_c"])},
-                    {"modelType": "Property", "idShort": "MeasuredMaxTemp_Celsius", "valueType": "xs:double", "value": str(kpis["max_temp_c"])},
-                    {"modelType": "Property", "idShort": "MeasuredMeanTemp_Celsius", "valueType": "xs:double", "value": str(kpis["mean_temp_c"])},
-                    {"modelType": "Property", "idShort": "TimeOutsideWindow_Minutes", "valueType": "xs:integer", "value": str(kpis["minutes_outside_window"])},
-                    {"modelType": "Property", "idShort": "QualityDecision", "valueType": "xs:string", "value": kpis["quality_decision"]}
-                ]
-            },
-            {
-                "modelType": "Submodel",
-                "idShort": "CarbonFootprint",
-                "id": f"https://htw-dresden.de/ids/sm/pcf/{unit_id}",
-                "submodelElements": [
-                    {"modelType": "Property", "idShort": "AdhesiveUpstreamPCF_kgCO2e", "valueType": "xs:double", "value": str(dmp["pcf_kg_co2e"])},
-                    {"modelType": "Property", "idShort": "TotalProductPCF_kgCO2e", "valueType": "xs:double", "value": str(total_pcf)},
-                    {"modelType": "Property", "idShort": "AdhesiveRecycledContent_Percent", "valueType": "xs:double", "value": str(dmp["recycled_pct"])}
-                ]
-            }
+            {"idShort": "ProductionProcess", "submodelElements": [
+                {"idShort": "MeasuredMinTemp_C", "value": trace["measured_min_temp"]},
+                {"idShort": "CrossDomain_DMP_Compliance", "value": ok}
+            ]}
         ]
     }
 
 
-# =====================================================================
-# 3. REGISTRIERTE MCP-DOMÄNEN-TOOLS (MCPServer v2.x kompatibel)
-# =====================================================================
-MCP_TOOL_REGISTRY: dict[str, Callable[..., Any]] = {}
+# --- 2. MCP-TOOLS ---
+def tool_get_fleet_summary() -> Dict[str, Any]:
+    with httpx.Client(timeout=2.0) as c: return c.get(f"{MOCK_DB_BASE_URL}/erp/stats/summary").json()
+
+def tool_filter_anomalies(anomaly_type: str = "OVER_TEMP_DMP", limit: int = 5) -> Dict[str, Any]:
+    with httpx.Client(timeout=2.0) as c: return c.get(f"{MOCK_DB_BASE_URL}/erp/runs/filter", params={"anomaly_type": anomaly_type, "limit": limit}).json()
+
+def tool_compare_to_window(part_id: str) -> Dict[str, Any]:
+    t = fetch_erp_trace(part_id)
+    d = parse_dmp_submodels(fetch_tud_dmp_aas(t["charg"]))
+    return {"tool": "compare_to_window", "part_id": t["part_id"], "charg": t["charg"], "anomaly_type": t.get("anomaly_type"), "min_temp": t["measured_min_temp"], "dmp_min": d["min_temp"], "passed": t["measured_min_temp"] >= d["min_temp"]}
+
+def tool_trace_backward(part_id: str) -> Dict[str, Any]:
+    t = fetch_erp_trace(part_id)
+    d = parse_dmp_submodels(fetch_tud_dmp_aas(t["charg"]))
+    return {"tool": "trace_backward", "part_id": t["part_id"], "charg": t["charg"], "matnr": d["matnr"], "supplier": d["manufacturer"], "hash": d["sha256_hash"][:16]}
+
+def tool_get_carbon_footprint(part_id: str) -> Dict[str, Any]:
+    t = fetch_erp_trace(part_id)
+    d = parse_dmp_submodels(fetch_tud_dmp_aas(t["charg"]))
+    return {"tool": "get_carbon_footprint", "part_id": t["part_id"], "pcf_total": round(d["pcf_kg_co2e"] + t["oven_energy_kg_co2e"], 2)}
 
 
-def register_mcp_tool(func: Callable[..., Any]) -> Callable[..., Any]:
-    """Registriert die Funktion sowohl im MCPServer (mcp 2.x) als auch für den lokalen Agent-Dispatcher."""
-    MCP_TOOL_REGISTRY[func.__name__] = func
+# --- 3. KI-AGENT ROUTING ---
+AGENT_TOOLS_SCHEMA = [
+    {"type": "function", "function": {"name": "compare_to_window", "description": "Prüft ein Bauteil gegen das Prozessfenster (RMA-Analyse).", "parameters": {"type": "object", "properties": {"part_id": {"type": "string"}}, "required": ["part_id"]}}},
+    {"type": "function", "function": {"name": "trace_backward", "description": "Verfolgt Herkunft eines Bauteils (Charge, Lieferant).", "parameters": {"type": "object", "properties": {"part_id": {"type": "string"}}, "required": ["part_id"]}}},
+    {"type": "function", "function": {"name": "get_carbon_footprint", "description": "Berechnet den CO2-Fußabdruck.", "parameters": {"type": "object", "properties": {"part_id": {"type": "string"}}, "required": ["part_id"]}}},
+    {"type": "function", "function": {"name": "get_fleet_summary", "description": "Aggregierte DB-Statistik über 5.000 Bauteile.", "parameters": {"type": "object", "properties": {}}}},
+    {"type": "function", "function": {"name": "filter_anomalies", "description": "Filtert defekte Bauteile.", "parameters": {"type": "object", "properties": {"anomaly_type": {"type": "string", "enum": ["OVER_TEMP_DMP", "UNDER_TEMP_DMP"]}}, "required": ["anomaly_type"]}}}
+]
+
+def execute_mcp_tool(name: str, args: dict, default_part: str):
+    pid = args.get("part_id", default_part).upper()
+    if name == "compare_to_window": return tool_compare_to_window(pid)
+    elif name == "trace_backward": return tool_trace_backward(pid)
+    elif name == "get_carbon_footprint": return tool_get_carbon_footprint(pid)
+    elif name == "get_fleet_summary": return tool_get_fleet_summary()
+    elif name == "filter_anomalies": return tool_filter_anomalies(args.get("anomaly_type", "OVER_TEMP_DMP"))
+    return {"error": "Tool unknown"}
+
+
+def try_llm_agent(msg: str, part_id: str) -> Optional[Dict[str, Any]]:
+    if not LLM_API_KEY and LLM_PROVIDER != "ollama":
+        return None
+    headers = {"Authorization": f"Bearer {LLM_API_KEY}", "Content-Type": "application/json"}
+    if LLM_PROVIDER == "ollama": headers = {"Content-Type": "application/json"}
+    
+    messages = [{"role": "system", "content": SYSTEM_PROMPT + f"\nFokus-Bauteil: {part_id}"}]
+    messages.extend(CHAT_MEMORY[-6:])
+    messages.append({"role": "user", "content": msg})
+
     try:
-        mcp.tool()(func)
-    except Exception:
-        pass
-    return func
+        with httpx.Client(timeout=15.0) as client:
+            r1 = client.post(f"{LLM_BASE_URL}/chat/completions", headers=headers, json={"model": LLM_MODEL, "messages": messages, "tools": AGENT_TOOLS_SCHEMA, "tool_choice": "auto"})
+            
+            if r1.status_code != 200:
+                try: error_details = r1.json().get("error", {}).get("message", r1.text)
+                except Exception: error_details = r1.text
+                return {"reply": f"⚠️ **API-Fehler ({LLM_PROVIDER.upper()} | Modell: {LLM_MODEL}):** Code {r1.status_code}\n`{error_details}`\n\nBitte prüfe unter '⚙️ KI konfigurieren', ob der Modellname und API-Key exakt stimmen.", "tool_used": "error", "tool_output": {}, "active_part": part_id}
+
+            choice = r1.json()["choices"][0]["message"]
+            tcalls = choice.get("tool_calls", [])
+            
+            if not tcalls:
+                return {"reply": choice.get("content", ""), "tool_used": f"Direkter LLM Dialog ({LLM_MODEL})", "tool_output": {}, "active_part": part_id}
+
+            messages.append(choice)
+            outputs, tools_run = {}, []
+            new_part = part_id
+            for tc in tcalls:
+                fn = tc["function"]["name"]
+                args = json.loads(tc["function"].get("arguments") or "{}")
+                if "part_id" in args: new_part = args["part_id"].upper()
+                res = execute_mcp_tool(fn, args, new_part)
+                outputs[fn] = res
+                tools_run.append(fn)
+                messages.append({"role": "tool", "tool_call_id": tc["id"], "name": fn, "content": json.dumps(res)})
+                if fn == "filter_anomalies" and res.get("results"): new_part = res["results"][0]["part_id"]
+
+            r2 = client.post(f"{LLM_BASE_URL}/chat/completions", headers=headers, json={"model": LLM_MODEL, "messages": messages})
+            return {"reply": r2.json()["choices"][0]["message"].get("content", ""), "tool_used": " + ".join(tools_run), "tool_output": outputs, "active_part": new_part}
+    except Exception as e:
+        return {"reply": f"⚠️ **Netzwerk-Fehler:** Kann {LLM_PROVIDER.upper()} nicht erreichen. ({str(e)})", "tool_used": "error", "tool_output": {}, "active_part": part_id}
 
 
-async def invoke_mcp_tool(tool_name: str, **kwargs) -> Any:
-    """Ruft ein registriertes MCP-Tool über den MCP-Server bzw. die Tool-Registry auf."""
-    func = MCP_TOOL_REGISTRY[tool_name]
-    if inspect.iscoroutinefunction(func):
-        return await func(**kwargs)
-    return func(**kwargs)
+def smart_conversational_agent(msg: str, part_id: str) -> Dict[str, Any]:
+    wants_stats = "statistik" in msg or "tausende" in msg
+    wants_over = "über" in msg or "heiß" in msg or "max" in msg
+    wants_under = "unter" in msg or "kalt" in msg or "min" in msg
+    wants_rma = "warum" in msg or "fehler" in msg or "u-" in msg
+    active = part_id
+
+    if wants_stats:
+        res = tool_get_fleet_summary()
+        reply = f"📊 **DB-Statistik:** {res['total_parts_in_db']} Bauteile gefunden."
+        return {"reply": reply, "tool_used": "get_fleet_summary", "tool_output": res, "active_part": active}
+    elif wants_over:
+        res = tool_filter_anomalies("OVER_TEMP_DMP")
+        if res.get("results"): active = res["results"][0]["part_id"]
+        reply = f"🔥 **Top Überschreitungen:** Bauteil `{active}` geladen."
+        return {"reply": reply, "tool_used": "filter_anomalies", "tool_output": res, "active_part": active}
+    elif wants_rma:
+        res = tool_compare_to_window(active)
+        ok_str = "✅ OK" if res["passed"] else "❌ Fehler"
+        reply = f"🔍 **Prüfung `{active}`:** {ok_str} (Gemessen: {res['min_temp']} °C, Limit: {res['dmp_min']} °C)"
+        return {"reply": reply, "tool_used": "compare_to_window", "tool_output": res, "active_part": active}
+    else:
+        reply = f"Hallo! (Fallback-Agent). Ich prüfe gerade `{active}`. Wähle unten einen Schnellbefehl oder aktiviere oben das LLM."
+        return {"reply": reply, "tool_used": "none", "tool_output": {}, "active_part": active}
 
 
-@register_mcp_tool
-def get_dpp(unit_id: str = "U-1042") -> dict:
-    """Gibt den vollständigen Digitalen Produktpass (DPP) eines HTW-Bauteils zurück."""
-    return build_dpp_aas(unit_id)
+# --- 4. FASTAPI ENDPUNKTE ---
 
-
-@register_mcp_tool
-def get_process_window(lot_id: str = "CH-2610-412") -> dict:
-    """Liest das zulässige Prozessfenster aus dem Digitalen Materialpass (DMP) der Klebstoff-Charge."""
-    dmp = parse_dmp_parameters()
-    return {
-        "supplierLotId": dmp["lot_id"],
-        "materialName": dmp["maktx"],
-        "targetTemp_C": dmp["target_temp_c"],
-        "minTemp_C": dmp["min_temp_c"],
-        "maxTemp_C": dmp["max_temp_c"],
-        "curingDuration_Min": dmp["curing_duration_min"],
-        "viscosity_Pas": dmp["viscosity_pas"]
-    }
-
-
-@register_mcp_tool
-def trace_backward(unit_id: str = "U-1042") -> dict:
-    """Verfolgt ein Bauteil rückwärts über den Produktionslauf (InfluxDB) bis zur Klebstoff-Charge (DMP)."""
-    dmp = parse_dmp_parameters()
-    kpis = query_influx_process_data(unit_id)
-    return {
-        "unitId": unit_id.upper(),
-        "runId": kpis["run_id"],
-        "supplierLotId": dmp["lot_id"],
-        "material": dmp["maktx"],
-        "dmpSnapshotSha256": dmp["dmp_sha256"],
-        "influxSource": kpis["influx_source"],
-        "qualityDecision": kpis["quality_decision"]
-    }
-
-
-@register_mcp_tool
-def compare_to_window(unit_id: str = "U-1042") -> dict:
-    """Vergleicht die InfluxDB-Ofenkurve eines Bauteils mit dem DMP-Prozessfenster zur Fehleranalyse."""
-    dmp = parse_dmp_parameters()
-    kpis = query_influx_process_data(unit_id)
-    return {
-        "unitId": unit_id.upper(),
-        "runId": kpis["run_id"],
-        "supplierLotId": dmp["lot_id"],
-        "dmpAllowedWindow_C": [dmp["min_temp_c"], dmp["max_temp_c"]],
-        "measuredMinTemp_C": kpis["min_temp_c"],
-        "measuredMaxTemp_C": kpis["max_temp_c"],
-        "measuredMeanTemp_C": kpis["mean_temp_c"],
-        "minutesBelowDmpLimit": kpis["minutes_below_dmp_limit"],
-        "htwScrapThreshold_C": kpis["htw_scrap_threshold_c"],
-        "qualityDecision": kpis["quality_decision"],
-        "aasElementPaths": {
-            "dmpMinTemp": "DigitalMaterialPass/MinTemperature_Celsius",
-            "dppMeasuredMin": "ProductionProcess/MeasuredMinTemp_Celsius",
-            "dppTimeOutside": "ProductionProcess/TimeOutsideWindow_Minutes"
-        }
-    }
-
-
-# =====================================================================
-# 4. REAKTIVER KI-AGENT (entscheidet anhand der Frage, welche MCP-Tools laufen)
-# =====================================================================
 class ChatRequest(BaseModel):
     message: str
+    part_id: str = "U-1042"
 
+class ConfigRequest(BaseModel):
+    provider: str
+    api_key: str
+    model_name: str
 
-async def try_ollama_formatting(user_msg: str, tool_results: dict) -> Optional[str]:
-    """Falls lokal Ollama läuft, formuliert das Sprachmodell die Antwort aus den MCP-Daten."""
-    try:
-        async with httpx.AsyncClient(timeout=2.5) as client:
-            prompt = (
-                f"Du bist der HTW Supply-Chain Traceability-Agent. Beantworte die Frage des Nutzers "
-                f"präzise auf Deutsch anhand dieser MCP-Tool-Daten und nenne die exakten IDs und Werte:\n"
-                f"{json.dumps(tool_results, ensure_ascii=False)}\n\nFrage: {user_msg}"
-            )
-            resp = await client.post(
-                OLLAMA_URL,
-                json={"model": OLLAMA_MODEL, "messages": [{"role": "user", "content": prompt}], "stream": False}
-            )
-            if resp.status_code == 200:
-                return resp.json().get("message", {}).get("content")
-    except Exception:
-        return None
-    return None
+@app.post("/api/settings")
+def update_settings(config: ConfigRequest):
+    global LLM_API_KEY, LLM_BASE_URL, LLM_MODEL, LLM_PROVIDER
+    LLM_PROVIDER = config.provider
+    LLM_MODEL = config.model_name.strip()
+    
+    if config.provider == "groq":
+        LLM_BASE_URL = "https://api.groq.com/openai/v1"
+        LLM_API_KEY = config.api_key.strip()
+    elif config.provider == "openai":
+        LLM_BASE_URL = "https://api.openai.com/v1"
+        LLM_API_KEY = config.api_key.strip()
+    elif config.provider == "ollama":
+        LLM_BASE_URL = "http://127.0.0.1:11434/v1"
+        if not LLM_MODEL: LLM_MODEL = "llama3.1"
+        LLM_API_KEY = "ollama"
+    else:
+        LLM_API_KEY = ""
+    return {"status": "ok", "provider": LLM_PROVIDER, "model": LLM_MODEL}
 
+@app.get("/api/settings")
+def get_settings():
+    return {"provider": LLM_PROVIDER, "model": LLM_MODEL, "db_online": check_mock_db_online()}
+
+@app.get("/api/dpp/{part_id}")
+def api_get_dpp(part_id: str):
+    try: return build_dpp_aas(part_id)
+    except KeyError as e: raise HTTPException(status_code=404, detail=str(e))
 
 @app.post("/api/chat")
-async def reactive_ai_chat(req: ChatRequest):
-    msg_lower = req.message.lower()
-    unit_id = "U-1043" if "1043" in msg_lower else "U-1042"
-    lot_id = "CH-2610-412"
+def api_chat(req: ChatRequest):
+    global LAST_ACTIVE_PART
+    msg = req.message.lower()
+    pm = re.search(r"u-\d{4,5}", msg)
+    pid = pm.group(0).upper() if pm else (req.part_id.upper() or LAST_ACTIVE_PART)
 
-    called_tools = []
-    tool_outputs = {}
-    dpp_data = None
+    try:
+        llm_res = try_llm_agent(msg, pid)
+        if llm_res:
+            if llm_res.get("tool_used") != "error":
+                LAST_ACTIVE_PART = llm_res["active_part"]
+                CHAT_MEMORY.extend([{"role": "user", "content": msg}, {"role": "assistant", "content": llm_res["reply"]}])
+            return llm_res
 
-    if any(k in msg_lower for k in ["warum", "fehler", "ausgefallen", "ausfall", "trace", "ursache", "rma", "prüf", "problem"]):
-        trace_res = await invoke_mcp_tool("trace_backward", unit_id=unit_id)
-        comp_res = await invoke_mcp_tool("compare_to_window", unit_id=unit_id)
-        dpp_data = await invoke_mcp_tool("get_dpp", unit_id=unit_id)
-
-        called_tools = [
-            f"MCPServer.call_tool('trace_backward', unit_id='{unit_id}')",
-            f"MCPServer.call_tool('compare_to_window', unit_id='{unit_id}')",
-            f"MCPServer.call_tool('get_dpp', unit_id='{unit_id}')"
-        ]
-        tool_outputs = {"trace_backward": trace_res, "compare_to_window": comp_res}
-
-        if comp_res["minutesBelowDmpLimit"] > 0:
-            reply = (
-                f"🔍 **RMA-Ursachenanalyse für Bauteil `{unit_id}` abgeschlossen:**\n\n"
-                f"• **Rückverfolgung (Genealogie):** Gefertigt in Produktionslauf `{trace_res['runId']}` "
-                f"mit Klebstoff **{trace_res['material']}** (Charge `{trace_res['supplierLotId']}`).\n"
-                f"• **Soll-Prozessfenster (aus DMP-AAS):** `{comp_res['dmpAllowedWindow_C'][0]} °C` bis `{comp_res['dmpAllowedWindow_C'][1]} °C` "
-                f"(Pfad: `{comp_res['aasElementPaths']['dmpMinTemp']}`).\n"
-                f"• **Ist-Messung (aus InfluxDB):** Während der Aushärtung fiel die Ofentemperatur für "
-                f"**{comp_res['minutesBelowDmpLimit']} Minuten** auf **`{comp_res['measuredMinTemp_C']} °C`** ab "
-                f"(Pfad: `{comp_res['aasElementPaths']['dppMeasuredMin']}`).\n"
-                f"• **Warum nicht aussortiert?** Da `{comp_res['measuredMinTemp_C']} °C` noch über der internen HTW-Ausschussgrenze "
-                f"von `{comp_res['htwScrapThreshold_C']} °C` lag, wurde das Bauteil als `{comp_res['qualityDecision']}` freigegeben. "
-                f"Die unvollständige Vernetzung hat beim Kunden zum Feldausfall geführt."
-            )
-        else:
-            reply = (
-                f"✅ **Prüfung für Bauteil `{unit_id}` (Lauf `{trace_res['runId']}`):**\n\n"
-                f"Alle InfluxDB-Messwerte (`{comp_res['measuredMinTemp_C']} °C` bis `{comp_res['measuredMaxTemp_C']} °C`) "
-                f"lagen zu 100 % innerhalb des DMP-Prozessfensters (`165.0 – 190.0 °C`). Status: `{comp_res['qualityDecision']}`."
-            )
-
-    elif any(k in msg_lower for k in ["fenster", "window", "temperatur", "dmp", "kleber", "klebstoff", "charge"]):
-        win_res = await invoke_mcp_tool("get_process_window", lot_id=lot_id)
-        called_tools = [f"MCPServer.call_tool('get_process_window', lot_id='{lot_id}')"]
-        tool_outputs = {"get_process_window": win_res}
-        reply = (
-            f"🧪 **Prozessfenster aus dem Digitalen Materialpass (Charge `{lot_id}`):**\n\n"
-            f"• **Material:** {win_res['materialName']}\n"
-            f"• **Soll-Aushärtetemperatur:** `{win_res['targetTemp_C']} °C` (Erlaubtes Fenster: `{win_res['minTemp_C']} – {win_res['maxTemp_C']} °C`)\n"
-            f"• **Aushärtedauer:** `{win_res['curingDuration_Min']} Minuten`\n"
-            f"• **Viskosität:** `{win_res['viscosity_Pas']} Pa·s`"
-        )
-
-    else:
-        dpp_data = await invoke_mcp_tool("get_dpp", unit_id=unit_id)
-        kpis = query_influx_process_data(unit_id)
-        called_tools = [f"MCPServer.call_tool('get_dpp', unit_id='{unit_id}')"]
-        tool_outputs = {"get_dpp_summary": kpis}
-        reply = (
-            f"📦 **Digitaler Produktpass (DPP) für Bauteil `{unit_id}` wurde aus AAS + InfluxDB generiert:**\n\n"
-            f"• **AAS-ID:** `{dpp_data['assetAdministrationShells'][0]['id']}`\n"
-            f"• **Verwendete Klebstoff-Charge:** `CH-2610-412` (SHA-256 Snapshot im Submodel `MaterialInputs` hinterlegt)\n"
-            f"• **InfluxDB-Prozessdaten (`{kpis['run_id']}`):** Min: `{kpis['min_temp_c']} °C` | Mittel: `{kpis['mean_temp_c']} °C` | "
-            f"Zeit außerhalb DMP-Fenster: `{kpis['minutes_outside_window']} min`\n"
-            f"• **Qualitätsstatus:** `{kpis['quality_decision']}`\n\n"
-            f"👉 *Der vollständige DPP im AAS-JSON-Format wurde rechts im Inspector geladen.*"
-        )
-
-    llm_text = await try_ollama_formatting(req.message, tool_outputs)
-    if llm_text:
-        reply = llm_text
-
-    return JSONResponse({
-        "reply": reply,
-        "mcp_tools_called": called_tools,
-        "unit_id": unit_id,
-        "dpp": dpp_data or build_dpp_aas(unit_id)
-    })
+        conv_res = smart_conversational_agent(msg, pid)
+        LAST_ACTIVE_PART = conv_res["active_part"]
+        return conv_res
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 
-@app.get("/api/dpp/{unit_id}")
-async def api_get_dpp(unit_id: str = "U-1042"):
-    return build_dpp_aas(unit_id)
-
-
-# =====================================================================
-# 5. REAKTIVE CHATBOT-WEBOBERFLÄCHE (Direkt unter http://127.0.0.1:8000)
-# =====================================================================
-CHATBOT_HTML = """
+@app.get("/", response_class=HTMLResponse)
+def serve_ui():
+    return r"""
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<meta charset="UTF-8">
-<title>HTW Dresden | MCP 2.x KI-Chatbot & DPP Inspector</title>
-<style>
-  :root {
-    --bg: #0b1120; --panel: #151f32; --card: #1e293b; --border: #334155;
-    --text: #f8fafc; --muted: #94a3b8; --cyan: #06b6d4; --green: #10b981; --amber: #f59e0b;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; height: 100vh; display: flex; flex-direction: column; }
-  header { background: #0f172a; border-bottom: 1px solid var(--border); padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; }
-  header h1 { font-size: 1.15rem; }
-  .badge { background: rgba(6,182,212,0.15); border: 1px solid var(--cyan); color: var(--cyan); padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; }
-  .layout { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; padding: 16px 24px; flex: 1; overflow: hidden; }
-  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; display: flex; flex-direction: column; overflow: hidden; }
-  .panel-head { padding: 12px 16px; background: rgba(30,41,59,0.8); border-bottom: 1px solid var(--border); font-weight: 600; font-size: 0.95rem; display: flex; justify-content: space-between; }
-  .chat-messages { flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
-  .msg { max-width: 88%; padding: 12px 14px; border-radius: 10px; font-size: 0.9rem; line-height: 1.5; white-space: pre-wrap; }
-  .msg.user { align-self: flex-end; background: #0284c7; color: #fff; border-bottom-right-radius: 2px; }
-  .msg.bot { align-self: flex-start; background: var(--card); border: 1px solid var(--border); border-bottom-left-radius: 2px; }
-  .mcp-trace { margin-top: 8px; padding: 6px 10px; background: #090d16; border-left: 3px solid var(--amber); font-family: monospace; font-size: 0.76rem; color: var(--amber); border-radius: 4px; }
-  .quick-prompts { padding: 8px 16px; display: flex; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--border); background: #0f172a; }
-  .chip { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 6px 10px; border-radius: 6px; font-size: 0.78rem; cursor: pointer; }
-  .chip:hover { border-color: var(--cyan); color: var(--cyan); }
-  .chat-input { display: flex; padding: 12px 16px; gap: 10px; border-top: 1px solid var(--border); background: #0f172a; }
-  .chat-input input { flex: 1; background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 10px 14px; border-radius: 6px; outline: none; }
-  .chat-input button { background: var(--cyan); color: #000; font-weight: 700; border: none; padding: 0 18px; border-radius: 6px; cursor: pointer; }
-  pre.json-view { flex: 1; background: #090d16; padding: 14px; overflow: auto; font-family: 'Cascadia Code', Consolas, monospace; font-size: 0.78rem; line-height: 1.45; color: #a7f3d0; }
-</style>
+    <meta charset="UTF-8">
+    <title>HTW Core & MCP 2.x Agent</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-main: #0f172a;
+            --bg-panel: #1e293b;
+            --bg-terminal: #020617;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --text-primary: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: rgba(255,255,255,0.08);
+            --left-w: 45%;
+        }
+
+        body { font-family: 'Inter', sans-serif; margin: 0; background: var(--bg-main); color: var(--text-primary); display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+        
+        /* Modern Glass Topbar */
+        .topbar { 
+            height: 60px; 
+            background: rgba(15, 23, 42, 0.75); 
+            backdrop-filter: blur(16px); 
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border); 
+            display: flex; align-items: center; justify-content: space-between; padding: 0 24px; 
+            z-index: 10;
+        }
+        .brand { font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 12px; letter-spacing: -0.3px; }
+        .brand span { color: var(--text-muted); font-weight: 400; font-size: 14px; margin-left: 8px; border-left: 1px solid var(--border); padding-left: 12px;}
+        
+        .btn-config { 
+            background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.3); 
+            color: #60a5fa; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 500;
+            transition: all 0.2s ease; display: flex; align-items: center; gap: 8px;
+        }
+        .btn-config:hover { background: rgba(59, 130, 246, 0.2); transform: translateY(-1px); }
+
+        /* Workspace & Resizer */
+        .workspace { flex: 1; display: flex; position: relative; overflow: hidden; }
+        .left-pane { width: var(--left-w); display: flex; flex-direction: column; background: var(--bg-main); z-index: 2; }
+        .right-pane { flex: 1; display: flex; flex-direction: column; background: var(--bg-terminal); position: relative; }
+        
+        .resizer {
+            width: 6px; background: transparent; cursor: col-resize; z-index: 5;
+            position: relative; transition: background 0.2s;
+        }
+        .resizer:hover, .resizer.dragging { background: var(--accent); }
+        .resizer::after { content: ''; position: absolute; left: 2px; top: 50%; transform: translateY(-50%); height: 30px; width: 2px; background: rgba(255,255,255,0.2); border-radius: 2px; }
+
+        /* Chat Area */
+        #chat { flex: 1; padding: 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; scroll-behavior: smooth; }
+        
+        .msg-wrapper { display: flex; gap: 12px; max-width: 85%; }
+        .msg-wrapper.user { align-self: flex-end; flex-direction: row-reverse; }
+        .msg-wrapper.bot { align-self: flex-start; }
+        
+        .avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+        .avatar.user-av { background: linear-gradient(135deg, #3b82f6, #2563eb); box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3); }
+        .avatar.bot-av { background: #1e293b; border: 1px solid rgba(255,255,255,0.1); }
+        
+        .msg { padding: 14px 18px; border-radius: 12px; font-size: 14px; line-height: 1.5; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .msg.user { background: var(--accent); color: #fff; border-top-right-radius: 4px; }
+        .msg.bot { background: var(--bg-panel); border: 1px solid var(--border); color: #e2e8f0; border-top-left-radius: 4px; }
+        
+        /* Drawer for Tools */
+        details.drawer { margin-top: 12px; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px; overflow: hidden; }
+        details.drawer summary { padding: 8px 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #60a5fa; cursor: pointer; user-select: none; }
+        details.drawer summary:hover { background: rgba(255,255,255,0.02); }
+        .drawer-content { padding: 12px; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #a7f3d0; border-top: 1px solid rgba(255,255,255,0.05); white-space: pre-wrap; word-break: break-all; }
+
+        /* Input Controls */
+        .controls { padding: 20px 24px; background: var(--bg-main); border-top: 1px solid var(--border); box-shadow: 0 -10px 40px rgba(0,0,0,0.2); z-index: 10; }
+        .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+        .chip { background: var(--bg-panel); color: var(--text-muted); border: 1px solid var(--border); padding: 6px 12px; border-radius: 20px; cursor: pointer; font-size: 12px; transition: all 0.2s; }
+        .chip:hover { background: #334155; color: #fff; border-color: rgba(255,255,255,0.2); }
+        
+        .input-row { display: flex; gap: 12px; background: #020617; padding: 6px; border-radius: 12px; border: 1px solid var(--border); align-items: center; }
+        .input-row:focus-within { border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2); }
+        input[type="text"].chat-input { flex: 1; padding: 10px 14px; border: none; background: transparent; color: #fff; font-size: 14px; outline: none; }
+        button.send { background: var(--accent); color: #fff; border: none; height: 36px; padding: 0 20px; border-radius: 8px; cursor: pointer; font-weight: 500; transition: background 0.2s; }
+        button.send:hover { background: var(--accent-hover); }
+
+        /* Right Pane: Dashboard Cards & Terminal */
+        .kpi-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 16px; background: #0f172a; border-bottom: 1px solid var(--border); }
+        .kpi-card { background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); padding: 12px 16px; border-radius: 10px; display: flex; flex-direction: column; gap: 4px; }
+        .kpi-label { font-size: 11px; text-transform: uppercase; color: #64748b; font-weight: 600; letter-spacing: 0.5px; }
+        .kpi-val { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #f8fafc; }
+        .kpi-val.success { color: #34d399; }
+        .kpi-val.error { color: #f87171; }
+        
+        .terminal-wrapper { flex: 1; position: relative; overflow: auto; padding: 20px; }
+        pre#json-view { margin: 0; font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 1.6; color: #e2e8f0; tab-size: 2; }
+        
+        /* Syntax Highlighting */
+        .json-key { color: #7dd3fc; }
+        .json-string { color: #a7f3d0; }
+        .json-number { color: #fca5a5; }
+        .json-boolean { color: #fde047; font-weight: 600; }
+
+        /* Modal Overlay */
+        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px); z-index: 100; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.3s ease; }
+        .modal-overlay.show { display: flex; opacity: 1; }
+        .modal { background: #1e293b; border: 1px solid rgba(255,255,255,0.1); padding: 28px; border-radius: 16px; width: 420px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); transform: translateY(20px); transition: transform 0.3s ease; }
+        .modal-overlay.show .modal { transform: translateY(0); }
+        .modal h3 { margin: 0 0 20px 0; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+        .modal label { font-size: 13px; color: #94a3b8; display: block; margin-bottom: 8px; font-weight: 500; }
+        .modal select, .modal input { width: 100%; padding: 12px; background: #0f172a; border: 1px solid #334155; color: #fff; border-radius: 8px; margin-bottom: 20px; font-size: 14px; outline: none; box-sizing: border-box; }
+        .modal select:focus, .modal input:focus { border-color: #3b82f6; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    </style>
 </head>
 <body>
-<header>
-  <div style="display:flex; align-items:center; gap:12px;">
-    <span class="badge">MCP 2.x + FastAPI + InfluxDB</span>
-    <h1>HTW Cross-Domain Supply Chain · Reaktiver KI-Chatbot (RMA & DPP)</h1>
-  </div>
-  <span style="font-size:0.8rem; color:var(--muted);">Zone HTW: agent ↔ core (MCPServer Tools)</span>
-</header>
-
-<div class="layout">
-  <section class="panel">
-    <div class="panel-head">
-      <span>🤖 Reaktiver Traceability- & DPP-Chatbot</span>
-      <span style="color:var(--green); font-size:0.8rem;">● MCPServer 2.x aktiv</span>
+    <div class="topbar">
+        <div class="brand">
+            🤖 HTW Dresden <span>AAS Supply Chain Agent</span>
+        </div>
+        <div style="display:flex; gap:16px; align-items:center;">
+            <div style="display:flex; align-items:center; gap:6px;">
+                <div id="status-dot" style="width:8px; height:8px; border-radius:50%; background:#34d399; box-shadow:0 0 8px #34d399;"></div>
+                <span id="llm-badge" style="font-size:13px; color:#cbd5e1; font-weight:500;">Modus: Fallback</span>
+            </div>
+            <button class="btn-config" onclick="openModal()">⚙️ KI konfigurieren</button>
+        </div>
     </div>
-    <div class="chat-messages" id="chat-box">
-      <div class="msg bot">Hallo! Ich bin der reaktive KI-Agent der HTW Dresden. Ich habe über <b>MCPServer-Tools (v2.x)</b> lesenden Zugriff auf deine Klebstoff-AAS (DMP), die InfluxDB-Ofendaten und den DPP-Generator.
 
-Klicke unten auf einen Schnellbefehl oder stelle mir eine Frage im Chat!</div>
+    <div class="workspace" id="workspace">
+        <div class="left-pane" id="left-pane">
+            <div id="chat">
+                <div class="msg-wrapper bot">
+                    <div class="avatar bot-av">🤖</div>
+                    <div class="msg bot">
+                        Willkommen! Klicke oben rechts auf <b>⚙️ KI konfigurieren</b>, um das intelligente LLM zu aktivieren. 
+                        Tipp: Du kannst die Trennwand in der Mitte mit der Maus verschieben, um mehr Platz für das JSON zu schaffen.
+                    </div>
+                </div>
+            </div>
+            
+            <div class="controls">
+                <div class="chips">
+                    <button class="chip" onclick="sendQuick('Prüfe U-1042')">🚨 Prüfe U-1042</button>
+                    <button class="chip" onclick="sendQuick('Statistik über alle Bauteile')">📊 5.000er Statistik</button>
+                    <button class="chip" onclick="sendQuick('Zeige CO2 für dieses Bauteil')">🌱 CO2 prüfen</button>
+                </div>
+                <div class="input-row">
+                    <input type="text" id="inp" class="chat-input" placeholder="Nachricht an den Agenten..." onkeydown="if(event.key==='Enter') sendMsg()">
+                    <button class="send" onclick="sendMsg()">Senden 🚀</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="resizer" id="resizer"></div>
+        
+        <div class="right-pane">
+            <div class="kpi-strip">
+                <div class="kpi-card">
+                    <span class="kpi-label">Aktuelles Bauteil / Charge</span>
+                    <span class="kpi-val" id="kpi-part">Lade...</span>
+                </div>
+                <div class="kpi-card">
+                    <span class="kpi-label">DMP Cross-Domain Status</span>
+                    <span class="kpi-val" id="kpi-status">Lade...</span>
+                </div>
+            </div>
+            <div class="terminal-wrapper">
+                <pre id="json-view">Lade AAS-JSON...</pre>
+            </div>
+        </div>
     </div>
-    <div class="quick-prompts">
-      <button class="chip" onclick="sendQuick('Gib mir den generierten DPP für Bauteil U-1042 aus')">📦 DPP für Bauteil U-1042 abrufen</button>
-      <button class="chip" onclick="sendQuick('Bauteil U-1042 ist beim Kunden ausgefallen. Warum?')">🔍 Warum ist U-1042 ausgefallen? (RMA-Trace)</button>
-      <button class="chip" onclick="sendQuick('Wie sieht das Prozessfenster im DMP für Charge CH-2610-412 aus?')">🧪 DMP-Prozessfenster abfragen</button>
-      <button class="chip" onclick="sendQuick('Prüfe das fehlerfreie Vergleichsbauteil U-1043')">✅ Bauteil U-1043 prüfen</button>
+
+    <!-- Configuration Modal -->
+    <div id="modal" class="modal-overlay">
+        <div class="modal">
+            <h3>⚙️ KI-Modus konfigurieren</h3>
+            <label>LLM Provider:</label>
+            <select id="sel-provider" onchange="toggleKeyField()">
+                <option value="fallback">Lokaler Rule-based Dialog (Ohne LLM)</option>
+                <option value="groq">Groq Cloud (Extrem schnell)</option>
+                <option value="openai">OpenAI</option>
+                <option value="ollama">Ollama (Lokal auf Port 11434)</option>
+            </select>
+            
+            <div id="key-box" style="display:none;">
+                <label>Exakter Modell-Name (z.B. openai/gpt-oss-120b):</label>
+                <input type="text" id="inp-model" value="openai/gpt-oss-120b">
+                
+                <label id="lbl-key">API Key (z.B. gsk_...):</label>
+                <input type="password" id="inp-key" placeholder="API Key hier einfügen...">
+            </div>
+            
+            <div style="display:flex; gap:12px; justify-content:flex-end; margin-top:24px;">
+                <button class="chip" style="background:transparent; border:none; padding:10px;" onclick="closeModal()">Abbrechen</button>
+                <button class="send" onclick="saveConfig()">Konfiguration speichern</button>
+            </div>
+        </div>
     </div>
-    <form class="chat-input" onsubmit="handleChatSubmit(event)">
-      <input type="text" id="user-input" placeholder="Frage stellen, z.B.: Warum ist Bauteil U-1042 ausgefallen?" autocomplete="off" />
-      <button type="submit">Senden</button>
-    </form>
-  </section>
 
-  <section class="panel">
-    <div class="panel-head">
-      <span>📄 Vom Backend + InfluxDB generierter DPP (AAS V3 JSON)</span>
-      <span id="dpp-unit-badge" style="color:var(--cyan); font-family:monospace;">Noch kein Abruf</span>
-    </div>
-    <pre class="json-view" id="dpp-json-box">// Sobald du den Chatbot links nach einem Bauteil (z. B. U-1042) fragst,
-// ruft der Agent reaktiv das MCP-Tool auf, fusioniert die AAS-DMP-Daten
-// mit den InfluxDB-Zeitreihen und gibt den Digitalen Produktpass (DPP) hier aus.</pre>
-  </section>
-</div>
+    <script>
+        let currentPart = 'U-1042';
 
-<script>
-  const chatBox = document.getElementById('chat-box');
-  const userInput = document.getElementById('user-input');
-  const dppJsonBox = document.getElementById('dpp-json-box');
-  const dppBadge = document.getElementById('dpp-unit-badge');
+        // --- Drag to Resize Pane ---
+        const resizer = document.getElementById('resizer');
+        const workspace = document.getElementById('workspace');
+        let isDragging = false;
 
-  function appendMessage(text, role, mcpTools = []) {
-    const div = document.createElement('div');
-    div.className = 'msg ' + role;
-    div.innerHTML = text.replace(/\\*\\*(.*?)\\*\\*/g, '<b>$1</b>').replace(/`(.*?)`/g, '<code style="color:#38bdf8;">$1</code>');
-    if (mcpTools.length > 0) {
-      const trace = document.createElement('div');
-      trace.className = 'mcp-trace';
-      trace.innerHTML = '⚡ <b>Ausgeführte MCP-Tool-Calls:</b><br>' + mcpTools.join('<br>');
-      div.appendChild(trace);
-    }
-    chatBox.appendChild(div);
-    chatBox.scrollTop = chatBox.scrollHeight;
-  }
+        resizer.addEventListener('mousedown', () => { isDragging = true; resizer.classList.add('dragging'); document.body.style.cursor = 'col-resize'; document.body.style.userSelect = 'none'; });
+        document.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            let newWidth = (e.clientX / workspace.clientWidth) * 100;
+            if (newWidth > 20 && newWidth < 80) document.documentElement.style.setProperty('--left-w', newWidth + '%');
+        });
+        document.addEventListener('mouseup', () => { isDragging = false; resizer.classList.remove('dragging'); document.body.style.cursor = ''; document.body.style.userSelect = ''; });
 
-  async function sendMessage(text) {
-    appendMessage(text, 'user');
-    userInput.value = '';
-    try {
-      const res = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: text })
-      });
-      const data = await res.json();
-      appendMessage(data.reply, 'bot', data.mcp_tools_called || []);
-      if (data.dpp) {
-        dppBadge.textContent = 'DPP: ' + data.unit_id;
-        dppJsonBox.textContent = JSON.stringify(data.dpp, null, 2);
-      }
-    } catch (err) {
-      appendMessage('Fehler bei der Anfrage an das Backend: ' + err.message, 'bot');
-    }
-  }
+        // --- JSON Syntax Highlighting ---
+        function syntaxHighlight(json) {
+            json = json.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            return json.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, function (match) {
+                let cls = 'json-number';
+                if (/^"/.test(match)) { cls = /:$/.test(match) ? 'json-key' : 'json-string'; } 
+                else if (/true|false/.test(match)) { cls = 'json-boolean'; }
+                return '<span class="' + cls + '">' + match + '</span>';
+            });
+        }
 
-  function handleChatSubmit(e) {
-    e.preventDefault();
-    if (userInput.value.trim()) sendMessage(userInput.value.trim());
-  }
+        function formatMarkdown(text) {
+            return text.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>').replace(/`(.*?)`/g, '<code style="background:rgba(0,0,0,0.3); padding:2px 4px; border-radius:4px; font-family:monospace;">$1</code>').replace(/\n/g, '<br>');
+        }
 
-  function sendQuick(text) {
-    sendMessage(text);
-  }
-</script>
+        // --- Modal Logic ---
+        function openModal() { document.getElementById('modal').classList.add('show'); }
+        function closeModal() { document.getElementById('modal').classList.remove('show'); }
+
+        function toggleKeyField() {
+            const val = document.getElementById('sel-provider').value;
+            const box = document.getElementById('key-box');
+            const mod = document.getElementById('inp-model');
+            const keyLbl = document.getElementById('lbl-key');
+            const keyInp = document.getElementById('inp-key');
+            
+            box.style.display = (val !== 'fallback') ? 'block' : 'none';
+            if(val === 'ollama') {
+                keyLbl.style.display = 'none'; keyInp.style.display = 'none';
+                if(!mod.value || mod.value.includes('gpt')) mod.value = 'llama3.1';
+            } else {
+                keyLbl.style.display = 'block'; keyInp.style.display = 'block';
+                if(val === 'groq' && (!mod.value || mod.value === 'llama3.1')) mod.value = 'openai/gpt-oss-120b';
+                if(val === 'openai' && (!mod.value || mod.value === 'llama3.1')) mod.value = 'gpt-4o-mini';
+            }
+        }
+
+        async function loadConfigStatus() {
+            const r = await fetch('/api/settings');
+            const d = await r.json();
+            document.getElementById('sel-provider').value = d.provider;
+            document.getElementById('inp-model').value = d.model;
+            document.getElementById('llm-badge').innerHTML = `Modus: <b style="color:#fff">${d.provider.toUpperCase()}</b>`;
+            
+            const dot = document.getElementById('status-dot');
+            if(d.provider !== 'fallback') { dot.style.background = '#3b82f6'; dot.style.boxShadow = '0 0 8px #3b82f6'; } 
+            else { dot.style.background = '#f59e0b'; dot.style.boxShadow = '0 0 8px #f59e0b'; }
+            toggleKeyField();
+        }
+
+        async function saveConfig() {
+            const p = document.getElementById('sel-provider').value;
+            const m = document.getElementById('inp-model').value;
+            const k = document.getElementById('inp-key').value;
+            await fetch('/api/settings', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({provider: p, model_name: m, api_key: k}) });
+            closeModal();
+            document.getElementById('inp-key').value = '';
+            loadConfigStatus();
+            
+            appendBotMsg(`⚙️ Konfiguration gespeichert. Provider: <b>${p.toUpperCase()}</b> | Modell: <b>${m}</b>. Lass uns loslegen!`);
+        }
+
+        // --- Data Fetching & Chat ---
+        async function loadDPP(partId) {
+            currentPart = partId;
+            const r = await fetch('/api/dpp/' + partId);
+            const d = await r.json();
+            if (d.summaryKpis) {
+                document.getElementById('kpi-part').textContent = `${d.summaryKpis.partId} | ${d.summaryKpis.batchCharg}`;
+                const st = document.getElementById('kpi-status');
+                if(d.summaryKpis.dmpCompliant) { st.textContent = '✅ OK'; st.className = 'kpi-val success'; } 
+                else { st.textContent = '❌ FAIL'; st.className = 'kpi-val error'; }
+            }
+            document.getElementById('json-view').innerHTML = syntaxHighlight(JSON.stringify(d, null, 2));
+        }
+
+        function appendUserMsg(text) {
+            const chat = document.getElementById('chat');
+            chat.innerHTML += `<div class="msg-wrapper user"><div class="avatar user-av">👤</div><div class="msg user">${formatMarkdown(text)}</div></div>`;
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        function appendBotMsg(text, toolStr = '', payload = null) {
+            const chat = document.getElementById('chat');
+            let toolHtml = '';
+            if (toolStr && toolStr !== 'none' && toolStr !== 'error') {
+                toolHtml = `<details class="drawer"><summary>🛠️ Tool Payload anzeigen (${toolStr})</summary><div class="drawer-content">${payload ? JSON.stringify(payload, null, 2) : ''}</div></details>`;
+            }
+            chat.innerHTML += `<div class="msg-wrapper bot"><div class="avatar bot-av">🤖</div><div class="msg bot">${formatMarkdown(text)}${toolHtml}</div></div>`;
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        function sendQuick(t) { document.getElementById('inp').value = t; sendMsg(); }
+
+        async function sendMsg() {
+            const inp = document.getElementById('inp');
+            const text = inp.value.trim();
+            if (!text) return;
+            inp.value = '';
+            
+            appendUserMsg(text);
+            
+            const r = await fetch('/api/chat', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({message: text, part_id: currentPart}) });
+            const d = await r.json();
+            
+            appendBotMsg(d.reply, d.tool_used, d.tool_output);
+            if(d.active_part && d.active_part !== currentPart) loadDPP(d.active_part);
+        }
+
+        loadDPP('U-1042');
+        loadConfigStatus();
+    </script>
 </body>
 </html>
 """
 
-
-@app.get("/", response_class=HTMLResponse)
-async def serve_chatbot_ui():
-    return CHATBOT_HTML
-
-
 if __name__ == "__main__":
-    import uvicorn
-    print("🚀 Starte HTW Core-Backend + MCP 2.x Chatbot auf http://127.0.0.1:8000 ...")
     uvicorn.run(app, host="127.0.0.1", port=8000)
