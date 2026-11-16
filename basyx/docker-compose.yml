@@ -1,0 +1,79 @@
+# Eclipse BaSyx v2, minimal local stack for the PS02 AAS demonstrator
+#
+#   docker compose up -d        start
+#   docker compose logs -f      watch
+#   docker compose down         stop (in-memory: all uploaded data is gone, the files in ./aas reload on next start)
+#
+# Ports on your machine:
+#   3000  AAS Web UI                 http://localhost:3000
+#   8081  AAS Environment            http://localhost:8081/swagger-ui/index.html   (AAS repo + submodel repo + concept descriptions)
+#   8082  AAS Registry               http://localhost:8082/shell-descriptors
+#   8083  Submodel Registry          http://localhost:8083/submodel-descriptors
+#   8084  AAS Discovery              http://localhost:8084/lookup/shells
+#
+# Versions pinned on purpose (BaSyx moves fast, SNAPSHOT changes daily).
+
+name: basyx-ps02
+
+services:
+  aas-env:
+    image: eclipsebasyx/aas-environment:2.0.0-milestone-15
+    container_name: basyx-aas-env
+    ports:
+      - "8081:8081"
+    volumes:
+      - ./config/aas-env.properties:/application/application.properties:ro
+      - ./aas:/application/aas:ro
+    depends_on:
+      aas-registry:
+        condition: service_healthy
+      sm-registry:
+        condition: service_healthy
+      aas-discovery:
+        condition: service_healthy
+    restart: unless-stopped
+
+  aas-registry:
+    image: eclipsebasyx/aas-registry-log-mem:2.0.0-milestone-15
+    container_name: basyx-aas-registry
+    ports:
+      - "8082:8080"
+    volumes:
+      - ./config/registry.yml:/workspace/config/application.yml:ro
+    restart: unless-stopped
+
+  sm-registry:
+    image: eclipsebasyx/submodel-registry-log-mem:2.0.0-milestone-15
+    container_name: basyx-sm-registry
+    ports:
+      - "8083:8080"
+    volumes:
+      - ./config/registry.yml:/workspace/config/application.yml:ro
+    restart: unless-stopped
+
+  aas-discovery:
+    image: eclipsebasyx/aas-discovery:2.0.0-milestone-15
+    container_name: basyx-aas-discovery
+    ports:
+      - "8084:8081"
+    volumes:
+      - ./config/aas-discovery.properties:/application/application.properties:ro
+    restart: unless-stopped
+
+  aas-web-ui:
+    image: eclipsebasyx/aas-gui:v2-261013
+    container_name: basyx-aas-web-ui
+    ports:
+      - "3000:3000"
+    environment:
+      # The browser calls these URLs directly, so they must be reachable from your machine (localhost), not container names.
+      AAS_REGISTRY_PATH: "http://localhost:8082/shell-descriptors"
+      SUBMODEL_REGISTRY_PATH: "http://localhost:8083/submodel-descriptors"
+      AAS_DISCOVERY_PATH: "http://localhost:8084/lookup/shells"
+      AAS_REPO_PATH: "http://localhost:8081/shells"
+      SUBMODEL_REPO_PATH: "http://localhost:8081/submodels"
+      CD_REPO_PATH: "http://localhost:8081/concept-descriptions"
+    depends_on:
+      aas-env:
+        condition: service_healthy
+    restart: unless-stopped

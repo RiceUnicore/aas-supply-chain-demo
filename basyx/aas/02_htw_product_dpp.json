@@ -1,0 +1,433 @@
+{
+  "assetAdministrationShells": [
+    {
+      "modelType": "AssetAdministrationShell",
+      "id": "urn:htwd:aas:product:unit:HTW-PRD-000117",
+      "idShort": "Product_HTW_PRD_000117",
+      "description": [
+        {
+          "language": "de",
+          "text": "Digitaler Produktpass (DPP) einer gefertigten Einheit"
+        },
+        {
+          "language": "en",
+          "text": "Digital Product Passport (DPP) of a produced unit"
+        }
+      ],
+      "administration": {
+        "version": "1",
+        "revision": "0"
+      },
+      "assetInformation": {
+        "assetKind": "Instance",
+        "globalAssetId": "urn:htwd:asset:product:unit:HTW-PRD-000117"
+      },
+      "submodels": [
+        {
+          "type": "ModelReference",
+          "keys": [
+            {
+              "type": "Submodel",
+              "value": "urn:htwd:sm:product:HTW-PRD-000117:nameplate"
+            }
+          ]
+        },
+        {
+          "type": "ModelReference",
+          "keys": [
+            {
+              "type": "Submodel",
+              "value": "urn:htwd:sm:product:HTW-PRD-000117:materials"
+            }
+          ]
+        },
+        {
+          "type": "ModelReference",
+          "keys": [
+            {
+              "type": "Submodel",
+              "value": "urn:htwd:sm:product:HTW-PRD-000117:process"
+            }
+          ]
+        },
+        {
+          "type": "ModelReference",
+          "keys": [
+            {
+              "type": "Submodel",
+              "value": "urn:htwd:sm:product:HTW-PRD-000117:quality"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "submodels": [
+    {
+      "modelType": "Submodel",
+      "id": "urn:htwd:sm:product:HTW-PRD-000117:nameplate",
+      "idShort": "Nameplate",
+      "kind": "Instance",
+      "administration": {
+        "version": "1",
+        "revision": "0"
+      },
+      "semanticId": {
+        "type": "ExternalReference",
+        "keys": [
+          {
+            "type": "GlobalReference",
+            "value": "https://admin-shell.io/idta/nameplate/3/0/Nameplate"
+          }
+        ]
+      },
+      "submodelElements": [
+        {
+          "modelType": "MultiLanguageProperty",
+          "idShort": "ManufacturerName",
+          "value": [
+            {
+              "language": "de",
+              "text": "HTW Dresden, Testbed"
+            },
+            {
+              "language": "en",
+              "text": "HTW Dresden, testbed"
+            }
+          ]
+        },
+        {
+          "modelType": "MultiLanguageProperty",
+          "idShort": "ManufacturerProductDesignation",
+          "value": [
+            {
+              "language": "de",
+              "text": "Geklebte Sensorhalterung (Demo)"
+            },
+            {
+              "language": "en",
+              "text": "Bonded sensor bracket (demo)"
+            }
+          ]
+        },
+        {
+          "modelType": "Property",
+          "idShort": "SerialNumber",
+          "valueType": "xs:string",
+          "value": "HTW-PRD-000117"
+        },
+        {
+          "modelType": "Property",
+          "idShort": "DateOfManufacture",
+          "valueType": "xs:date",
+          "value": "2026-10-20"
+        }
+      ]
+    },
+    {
+      "modelType": "Submodel",
+      "id": "urn:htwd:sm:product:HTW-PRD-000117:materials",
+      "idShort": "UsedMaterials",
+      "kind": "Instance",
+      "administration": {
+        "version": "1",
+        "revision": "0"
+      },
+      "semanticId": {
+        "type": "ExternalReference",
+        "keys": [
+          {
+            "type": "GlobalReference",
+            "value": "urn:htwd:ps02:sm:UsedMaterials:0:1"
+          }
+        ]
+      },
+      "submodelElements": [
+        {
+          "modelType": "SubmodelElementCollection",
+          "idShort": "Adhesive",
+          "value": [
+            {
+              "modelType": "Property",
+              "idShort": "LotId",
+              "valueType": "xs:string",
+              "value": "TUD-ADH-2026-0042",
+              "description": [
+                {
+                  "language": "de",
+                  "text": "Gemeinsamer Schlüssel zum DMP"
+                },
+                {
+                  "language": "en",
+                  "text": "Shared key to the DMP"
+                }
+              ]
+            },
+            {
+              "modelType": "ReferenceElement",
+              "idShort": "MaterialPassport",
+              "value": {
+                "type": "ModelReference",
+                "keys": [
+                  {
+                    "type": "AssetAdministrationShell",
+                    "value": "urn:tud:aas:adhesive:lot:TUD-ADH-2026-0042"
+                  }
+                ]
+              }
+            },
+            {
+              "modelType": "Property",
+              "idShort": "AmountUsed",
+              "valueType": "xs:double",
+              "value": "3.2",
+              "qualifiers": [
+                {
+                  "type": "Unit",
+                  "valueType": "xs:string",
+                  "value": "g"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "description": [
+        {
+          "language": "de",
+          "text": "Welche Materialchargen stecken in dieser Einheit"
+        },
+        {
+          "language": "en",
+          "text": "Which material lots went into this unit"
+        }
+      ]
+    },
+    {
+      "modelType": "Submodel",
+      "id": "urn:htwd:sm:product:HTW-PRD-000117:process",
+      "idShort": "ProductionProcess",
+      "kind": "Instance",
+      "administration": {
+        "version": "1",
+        "revision": "0"
+      },
+      "semanticId": {
+        "type": "ExternalReference",
+        "keys": [
+          {
+            "type": "GlobalReference",
+            "value": "urn:htwd:ps02:sm:ProductionProcessRecord:0:1"
+          }
+        ]
+      },
+      "submodelElements": [
+        {
+          "modelType": "Property",
+          "idShort": "OrderId",
+          "valueType": "xs:string",
+          "value": "FA-2026-1020-03"
+        },
+        {
+          "modelType": "SubmodelElementCollection",
+          "idShort": "Preheat",
+          "value": [
+            {
+              "modelType": "Property",
+              "idShort": "Start",
+              "valueType": "xs:dateTime",
+              "value": "2026-10-20T08:02:00Z"
+            },
+            {
+              "modelType": "Property",
+              "idShort": "MeasuredTemperature",
+              "valueType": "xs:double",
+              "value": "41.5",
+              "qualifiers": [
+                {
+                  "type": "Unit",
+                  "valueType": "xs:string",
+                  "value": "degC"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "modelType": "SubmodelElementCollection",
+          "idShort": "Bonding",
+          "value": [
+            {
+              "modelType": "Property",
+              "idShort": "Start",
+              "valueType": "xs:dateTime",
+              "value": "2026-10-20T08:15:00Z"
+            },
+            {
+              "modelType": "Property",
+              "idShort": "AmbientTemperature",
+              "valueType": "xs:double",
+              "value": "22.1",
+              "qualifiers": [
+                {
+                  "type": "Unit",
+                  "valueType": "xs:string",
+                  "value": "degC"
+                }
+              ]
+            },
+            {
+              "modelType": "Property",
+              "idShort": "RelativeHumidity",
+              "valueType": "xs:double",
+              "value": "47",
+              "qualifiers": [
+                {
+                  "type": "Unit",
+                  "valueType": "xs:string",
+                  "value": "%"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "modelType": "SubmodelElementCollection",
+          "idShort": "Curing",
+          "value": [
+            {
+              "modelType": "Property",
+              "idShort": "OvenId",
+              "valueType": "xs:string",
+              "value": "OVEN-01 (simuliert)"
+            },
+            {
+              "modelType": "Property",
+              "idShort": "Start",
+              "valueType": "xs:dateTime",
+              "value": "2026-10-20T08:20:00Z"
+            },
+            {
+              "modelType": "Property",
+              "idShort": "MeasuredCureTemperature",
+              "valueType": "xs:double",
+              "value": "72.4",
+              "description": [
+                {
+                  "language": "de",
+                  "text": "Liegt knapp unter dem DMP-Fenster 75-85"
+                },
+                {
+                  "language": "en",
+                  "text": "Just below the DMP window 75-85"
+                }
+              ],
+              "qualifiers": [
+                {
+                  "type": "Unit",
+                  "valueType": "xs:string",
+                  "value": "degC"
+                }
+              ]
+            },
+            {
+              "modelType": "Property",
+              "idShort": "CureTime",
+              "valueType": "xs:integer",
+              "value": "61",
+              "qualifiers": [
+                {
+                  "type": "Unit",
+                  "valueType": "xs:string",
+                  "value": "min"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "modelType": "Property",
+          "idShort": "ProcessDataSource",
+          "valueType": "xs:anyURI",
+          "value": "influx://testbed/bucket/oven01 (Platzhalter)"
+        }
+      ],
+      "description": [
+        {
+          "language": "de",
+          "text": "Prozessdaten aus der (simulierten) Fertigung"
+        },
+        {
+          "language": "en",
+          "text": "Process data from the (simulated) production"
+        }
+      ]
+    },
+    {
+      "modelType": "Submodel",
+      "id": "urn:htwd:sm:product:HTW-PRD-000117:quality",
+      "idShort": "QualityInspection",
+      "kind": "Instance",
+      "administration": {
+        "version": "1",
+        "revision": "0"
+      },
+      "semanticId": {
+        "type": "ExternalReference",
+        "keys": [
+          {
+            "type": "GlobalReference",
+            "value": "urn:htwd:ps02:sm:QualityInspection:0:1"
+          }
+        ]
+      },
+      "submodelElements": [
+        {
+          "modelType": "Property",
+          "idShort": "InspectionDate",
+          "valueType": "xs:dateTime",
+          "value": "2026-10-20T10:05:00Z"
+        },
+        {
+          "modelType": "Property",
+          "idShort": "VisualCheck",
+          "valueType": "xs:string",
+          "value": "passed"
+        },
+        {
+          "modelType": "Property",
+          "idShort": "SampleStrengthTest",
+          "valueType": "xs:string",
+          "value": "not sampled",
+          "description": [
+            {
+              "language": "de",
+              "text": "Nur Stichprobe, diese Einheit nicht geprüft"
+            },
+            {
+              "language": "en",
+              "text": "Sampling only, this unit not tested"
+            }
+          ]
+        },
+        {
+          "modelType": "Property",
+          "idShort": "Result",
+          "valueType": "xs:string",
+          "value": "released"
+        }
+      ],
+      "description": [
+        {
+          "language": "de",
+          "text": "Warum wird die Abweichung nicht vorher herausgefiltert? Weil diese Einheit nicht in der Stichprobe war."
+        },
+        {
+          "language": "en",
+          "text": "Why is the deviation not filtered out earlier? Because this unit was not in the sample."
+        }
+      ]
+    }
+  ],
+  "conceptDescriptions": []
+}

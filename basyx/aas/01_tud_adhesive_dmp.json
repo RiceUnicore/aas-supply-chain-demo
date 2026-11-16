@@ -1,0 +1,586 @@
+{
+  "assetAdministrationShells": [
+    {
+      "modelType": "AssetAdministrationShell",
+      "id": "urn:tud:aas:adhesive:lot:TUD-ADH-2026-0042",
+      "idShort": "Adhesive_TUD_ADH_2026_0042",
+      "description": [
+        {
+          "language": "de",
+          "text": "Digitaler Materialpass (DMP) einer Klebstoffcharge"
+        },
+        {
+          "language": "en",
+          "text": "Digital Material Passport (DMP) of an adhesive lot"
+        }
+      ],
+      "administration": {
+        "version": "1",
+        "revision": "0"
+      },
+      "assetInformation": {
+        "assetKind": "Instance",
+        "globalAssetId": "urn:tud:asset:adhesive:lot:TUD-ADH-2026-0042"
+      },
+      "submodels": [
+        {
+          "type": "ModelReference",
+          "keys": [
+            {
+              "type": "Submodel",
+              "value": "urn:tud:sm:adhesive:TUD-ADH-2026-0042:nameplate"
+            }
+          ]
+        },
+        {
+          "type": "ModelReference",
+          "keys": [
+            {
+              "type": "Submodel",
+              "value": "urn:tud:sm:adhesive:TUD-ADH-2026-0042:processing"
+            }
+          ]
+        },
+        {
+          "type": "ModelReference",
+          "keys": [
+            {
+              "type": "Submodel",
+              "value": "urn:tud:sm:adhesive:TUD-ADH-2026-0042:traceability"
+            }
+          ]
+        },
+        {
+          "type": "ModelReference",
+          "keys": [
+            {
+              "type": "Submodel",
+              "value": "urn:tud:sm:adhesive:TUD-ADH-2026-0042:sustainability"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "submodels": [
+    {
+      "modelType": "Submodel",
+      "id": "urn:tud:sm:adhesive:TUD-ADH-2026-0042:nameplate",
+      "idShort": "Nameplate",
+      "kind": "Instance",
+      "administration": {
+        "version": "1",
+        "revision": "0"
+      },
+      "semanticId": {
+        "type": "ExternalReference",
+        "keys": [
+          {
+            "type": "GlobalReference",
+            "value": "https://admin-shell.io/idta/nameplate/3/0/Nameplate"
+          }
+        ]
+      },
+      "submodelElements": [
+        {
+          "modelType": "MultiLanguageProperty",
+          "idShort": "ManufacturerName",
+          "value": [
+            {
+              "language": "de",
+              "text": "TU Dresden, Professur PLT (simuliert)"
+            },
+            {
+              "language": "en",
+              "text": "TU Dresden, PLT chair (simulated)"
+            }
+          ]
+        },
+        {
+          "modelType": "MultiLanguageProperty",
+          "idShort": "ManufacturerProductDesignation",
+          "value": [
+            {
+              "language": "de",
+              "text": "2K-Epoxidklebstoff DemoBond 210"
+            },
+            {
+              "language": "en",
+              "text": "2K epoxy adhesive DemoBond 210"
+            }
+          ]
+        },
+        {
+          "modelType": "Property",
+          "idShort": "SerialNumber",
+          "valueType": "xs:string",
+          "value": "TUD-ADH-2026-0042",
+          "description": [
+            {
+              "language": "de",
+              "text": "Hier: Chargennummer"
+            },
+            {
+              "language": "en",
+              "text": "Here: lot number"
+            }
+          ]
+        },
+        {
+          "modelType": "Property",
+          "idShort": "YearOfConstruction",
+          "valueType": "xs:string",
+          "value": "2026"
+        },
+        {
+          "modelType": "Property",
+          "idShort": "DateOfManufacture",
+          "valueType": "xs:date",
+          "value": "2026-10-12"
+        }
+      ],
+      "description": [
+        {
+          "language": "de",
+          "text": "Vereinfachtes Typenschild, angelehnt an IDTA 02006"
+        },
+        {
+          "language": "en",
+          "text": "Simplified nameplate, loosely based on IDTA 02006"
+        }
+      ]
+    },
+    {
+      "modelType": "Submodel",
+      "id": "urn:tud:sm:adhesive:TUD-ADH-2026-0042:processing",
+      "idShort": "ProcessingRequirements",
+      "kind": "Instance",
+      "administration": {
+        "version": "1",
+        "revision": "0"
+      },
+      "semanticId": {
+        "type": "ExternalReference",
+        "keys": [
+          {
+            "type": "GlobalReference",
+            "value": "urn:htwd:ps02:sm:ProcessingRequirements:0:1"
+          }
+        ]
+      },
+      "submodelElements": [
+        {
+          "modelType": "SubmodelElementCollection",
+          "idShort": "BeforeProcessing",
+          "value": [
+            {
+              "modelType": "Range",
+              "idShort": "PreheatTemperature",
+              "valueType": "xs:double",
+              "min": "35",
+              "max": "45",
+              "qualifiers": [
+                {
+                  "type": "Unit",
+                  "valueType": "xs:string",
+                  "value": "degC"
+                }
+              ]
+            },
+            {
+              "modelType": "Property",
+              "idShort": "MixingRatioResinHardener",
+              "valueType": "xs:string",
+              "value": "100:45",
+              "description": [
+                {
+                  "language": "de",
+                  "text": "Gewichtsanteile"
+                },
+                {
+                  "language": "en",
+                  "text": "parts by weight"
+                }
+              ]
+            },
+            {
+              "modelType": "Property",
+              "idShort": "PotLife",
+              "valueType": "xs:integer",
+              "value": "40",
+              "qualifiers": [
+                {
+                  "type": "Unit",
+                  "valueType": "xs:string",
+                  "value": "min"
+                }
+              ]
+            }
+          ],
+          "description": [
+            {
+              "language": "de",
+              "text": "Vorbereitung: Erwärmen, Mischen"
+            },
+            {
+              "language": "en",
+              "text": "Preparation: heating, mixing"
+            }
+          ]
+        },
+        {
+          "modelType": "SubmodelElementCollection",
+          "idShort": "Processing",
+          "value": [
+            {
+              "modelType": "Range",
+              "idShort": "ProcessingTemperature",
+              "valueType": "xs:double",
+              "min": "18",
+              "max": "30",
+              "qualifiers": [
+                {
+                  "type": "Unit",
+                  "valueType": "xs:string",
+                  "value": "degC"
+                }
+              ]
+            },
+            {
+              "modelType": "Range",
+              "idShort": "RelativeHumidity",
+              "valueType": "xs:double",
+              "min": "30",
+              "max": "60",
+              "qualifiers": [
+                {
+                  "type": "Unit",
+                  "valueType": "xs:string",
+                  "value": "%"
+                }
+              ]
+            }
+          ],
+          "description": [
+            {
+              "language": "de",
+              "text": "Verarbeitung"
+            },
+            {
+              "language": "en",
+              "text": "Processing"
+            }
+          ]
+        },
+        {
+          "modelType": "SubmodelElementCollection",
+          "idShort": "AfterProcessing",
+          "value": [
+            {
+              "modelType": "Range",
+              "idShort": "CureTemperature",
+              "valueType": "xs:double",
+              "min": "75",
+              "max": "85",
+              "qualifiers": [
+                {
+                  "type": "Unit",
+                  "valueType": "xs:string",
+                  "value": "degC"
+                }
+              ]
+            },
+            {
+              "modelType": "Range",
+              "idShort": "CureTime",
+              "valueType": "xs:integer",
+              "min": "55",
+              "max": "65",
+              "qualifiers": [
+                {
+                  "type": "Unit",
+                  "valueType": "xs:string",
+                  "value": "min"
+                }
+              ]
+            },
+            {
+              "modelType": "Property",
+              "idShort": "MinStrengthAfterCure",
+              "valueType": "xs:double",
+              "value": "18",
+              "description": [
+                {
+                  "language": "de",
+                  "text": "Zugscherfestigkeit"
+                },
+                {
+                  "language": "en",
+                  "text": "Lap shear strength"
+                }
+              ],
+              "qualifiers": [
+                {
+                  "type": "Unit",
+                  "valueType": "xs:string",
+                  "value": "MPa"
+                }
+              ]
+            }
+          ],
+          "description": [
+            {
+              "language": "de",
+              "text": "Aushärtung"
+            },
+            {
+              "language": "en",
+              "text": "Curing"
+            }
+          ]
+        },
+        {
+          "modelType": "SubmodelElementCollection",
+          "idShort": "Storage",
+          "value": [
+            {
+              "modelType": "Range",
+              "idShort": "StorageTemperature",
+              "valueType": "xs:double",
+              "min": "5",
+              "max": "25",
+              "qualifiers": [
+                {
+                  "type": "Unit",
+                  "valueType": "xs:string",
+                  "value": "degC"
+                }
+              ]
+            },
+            {
+              "modelType": "Property",
+              "idShort": "ShelfLifeMonths",
+              "valueType": "xs:integer",
+              "value": "12",
+              "qualifiers": [
+                {
+                  "type": "Unit",
+                  "valueType": "xs:string",
+                  "value": "month"
+                }
+              ]
+            },
+            {
+              "modelType": "Property",
+              "idShort": "BestBefore",
+              "valueType": "xs:date",
+              "value": "2027-10-12"
+            }
+          ]
+        },
+        {
+          "modelType": "SubmodelElementCollection",
+          "idShort": "Safety",
+          "value": [
+            {
+              "modelType": "Property",
+              "idShort": "GHSPictograms",
+              "valueType": "xs:string",
+              "value": "GHS07, GHS09"
+            },
+            {
+              "modelType": "Property",
+              "idShort": "SafetyDataSheet",
+              "valueType": "xs:anyURI",
+              "value": "https://example.org/sds/demobond-210.pdf"
+            }
+          ]
+        }
+      ],
+      "description": [
+        {
+          "language": "de",
+          "text": "Materialabhängige Prozessgrenzen für ERP/MES (Aufgabe T10)"
+        },
+        {
+          "language": "en",
+          "text": "Material-dependent process limits for ERP/MES (task T10)"
+        }
+      ]
+    },
+    {
+      "modelType": "Submodel",
+      "id": "urn:tud:sm:adhesive:TUD-ADH-2026-0042:traceability",
+      "idShort": "Traceability",
+      "kind": "Instance",
+      "administration": {
+        "version": "1",
+        "revision": "0"
+      },
+      "semanticId": {
+        "type": "ExternalReference",
+        "keys": [
+          {
+            "type": "GlobalReference",
+            "value": "urn:htwd:ps02:sm:MaterialTraceability:0:1"
+          }
+        ]
+      },
+      "submodelElements": [
+        {
+          "modelType": "Property",
+          "idShort": "LotId",
+          "valueType": "xs:string",
+          "value": "TUD-ADH-2026-0042"
+        },
+        {
+          "modelType": "Property",
+          "idShort": "BatchSize",
+          "valueType": "xs:double",
+          "value": "25",
+          "qualifiers": [
+            {
+              "type": "Unit",
+              "valueType": "xs:string",
+              "value": "kg"
+            }
+          ]
+        },
+        {
+          "modelType": "Property",
+          "idShort": "ProductionSite",
+          "valueType": "xs:string",
+          "value": "Dresden, DE"
+        },
+        {
+          "modelType": "SubmodelElementCollection",
+          "idShort": "RawMaterials",
+          "value": [
+            {
+              "modelType": "SubmodelElementCollection",
+              "idShort": "RawMaterial01",
+              "value": [
+                {
+                  "modelType": "Property",
+                  "idShort": "Name",
+                  "valueType": "xs:string",
+                  "value": "Bisphenol-A-Epoxidharz"
+                },
+                {
+                  "modelType": "Property",
+                  "idShort": "SupplierLot",
+                  "valueType": "xs:string",
+                  "value": "RM-EP-7781"
+                },
+                {
+                  "modelType": "Property",
+                  "idShort": "Origin",
+                  "valueType": "xs:string",
+                  "value": "DE"
+                }
+              ]
+            },
+            {
+              "modelType": "SubmodelElementCollection",
+              "idShort": "RawMaterial02",
+              "value": [
+                {
+                  "modelType": "Property",
+                  "idShort": "Name",
+                  "valueType": "xs:string",
+                  "value": "Aminhärter"
+                },
+                {
+                  "modelType": "Property",
+                  "idShort": "SupplierLot",
+                  "valueType": "xs:string",
+                  "value": "RM-AH-1204"
+                },
+                {
+                  "modelType": "Property",
+                  "idShort": "Origin",
+                  "valueType": "xs:string",
+                  "value": "BE"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modelType": "Submodel",
+      "id": "urn:tud:sm:adhesive:TUD-ADH-2026-0042:sustainability",
+      "idShort": "Sustainability",
+      "kind": "Instance",
+      "administration": {
+        "version": "1",
+        "revision": "0"
+      },
+      "semanticId": {
+        "type": "ExternalReference",
+        "keys": [
+          {
+            "type": "GlobalReference",
+            "value": "urn:htwd:ps02:sm:Sustainability:0:1"
+          }
+        ]
+      },
+      "submodelElements": [
+        {
+          "modelType": "Property",
+          "idShort": "PCFCO2eq",
+          "valueType": "xs:double",
+          "value": "6.8",
+          "description": [
+            {
+              "language": "de",
+              "text": "Cradle-to-gate, geschätzt"
+            },
+            {
+              "language": "en",
+              "text": "cradle-to-gate, estimated"
+            }
+          ],
+          "qualifiers": [
+            {
+              "type": "Unit",
+              "valueType": "xs:string",
+              "value": "kg CO2e/kg"
+            }
+          ]
+        },
+        {
+          "modelType": "Property",
+          "idShort": "BioBasedContent",
+          "valueType": "xs:double",
+          "value": "0",
+          "qualifiers": [
+            {
+              "type": "Unit",
+              "valueType": "xs:string",
+              "value": "%"
+            }
+          ]
+        },
+        {
+          "modelType": "Property",
+          "idShort": "Recyclability",
+          "valueType": "xs:string",
+          "value": "Ausgehärtet nicht recyclebar, thermische Verwertung"
+        }
+      ],
+      "description": [
+        {
+          "language": "de",
+          "text": "Kreislaufwirtschaftsdaten (Aufgabe T8, Umfang offen Q3). Später gegen IDTA Carbon Footprint tauschen."
+        },
+        {
+          "language": "en",
+          "text": "Circular-economy data (task T8, scope open Q3). Replace with IDTA Carbon Footprint later."
+        }
+      ]
+    }
+  ],
+  "conceptDescriptions": []
+}
