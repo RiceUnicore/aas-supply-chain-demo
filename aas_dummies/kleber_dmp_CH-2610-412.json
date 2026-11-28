@@ -635,6 +635,81 @@
                 },
                 {
                   "modelType": "Property",
+                  "valueType": "xs:date",
+                  "value": "2027-04-12",
+                  "idShort": "ExpiryDate",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://tud-dresden.de/aas/prop/ExpiryDate"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:integer",
+                  "value": "15",
+                  "idShort": "ActivationTime_Min",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://tud-dresden.de/aas/prop/ActivationTime_Min"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:double",
+                  "value": "40.0",
+                  "idShort": "PreheatingTemp_C",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://tud-dresden.de/aas/prop/PreheatingTemp_C"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:boolean",
+                  "value": "false",
+                  "idShort": "UVCuringRequired",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://tud-dresden.de/aas/prop/UVCuringRequired"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:integer",
+                  "value": "0",
+                  "idShort": "UVExposureTime_s",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://tud-dresden.de/aas/prop/UVExposureTime_s"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "modelType": "Property",
                   "valueType": "xs:double",
                   "value": "55.0",
                   "idShort": "MaxRelativeHumidity_Pct",
@@ -644,6 +719,21 @@
                       {
                         "type": "GlobalReference",
                         "value": "https://tud-dresden.de/aas/prop/MaxRelativeHumidity_Pct"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:double",
+                  "value": "60.0",
+                  "idShort": "StorageHumidityMax_Pct",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://tud-dresden.de/aas/prop/StorageHumidityMax_Pct"
                       }
                     ]
                   }

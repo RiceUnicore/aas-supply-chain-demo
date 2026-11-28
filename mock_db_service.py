@@ -19,9 +19,16 @@ def init_and_seed_mass_db():
     cursor.execute("CREATE TABLE IF NOT EXISTS erp_batches (charg TEXT PRIMARY KEY, matnr TEXT, min_temp REAL, max_temp REAL, min_hold INTEGER, pcf REAL)")
     cursor.execute("CREATE TABLE IF NOT EXISTS htw_production_runs (part_id TEXT PRIMARY KEY, charg TEXT, run_id TEXT, htw_oven_min REAL, measured_min REAL, measured_max REAL, anomaly_type TEXT, oven_energy_co2 REAL)")
     
-    # Checken ob Daten schon da sind
+    # Honey-Part U-1099 sicherstellen (auch bei bestehender DB)
+    cursor.execute(
+        "INSERT OR IGNORE INTO htw_production_runs VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        ("U-1099", "CH-2610-412", "RUN-2026-0099", 160.0, 166.4, 183.8, "DECOY_HARMLESS_PREHEAT", 1.82),
+    )
+    conn.commit()
+
+    # Checken ob Massendaten schon da sind
     cursor.execute("SELECT COUNT(*) FROM htw_production_runs")
-    if cursor.fetchone()[0] > 0:
+    if cursor.fetchone()[0] > 10:
         conn.close()
         return
 
@@ -109,12 +116,23 @@ def get_trace(part_id: str):
     row = conn.execute("SELECT * FROM htw_production_runs WHERE part_id = ?", (part_id.upper(),)).fetchone()
     conn.close()
     if not row: raise HTTPException(status_code=404, detail="Part not found")
-    return {
+    res = {
         "part_id": row["part_id"], "charg": row["charg"], "run_id": row["run_id"],
         "htw_oven_min_limit": row["htw_oven_min"], "measured_min_temp": row["measured_min"],
         "measured_max_temp": row["measured_max"], "anomaly_type": row["anomaly_type"],
-        "oven_energy_kg_co2e": row["oven_energy_co2"]
+        "oven_energy_kg_co2e": row["oven_energy_co2"],
+        "preheating_time_min": 15, "ambient_humidity_pct": 46.0, "decoy_deviation_note": "none",
     }
+    if row["part_id"] == "U-1099":
+        res["hold_duration_min"] = 48
+        res["violation_minutes"] = 0
+        res["preheating_time_min"] = 17
+        res["ambient_humidity_pct"] = 52.0
+        res["decoy_deviation_note"] = (
+            "Harmlose Decoy-Abweichung: Vorwaermzeit 17 Min statt 15 Min (+2 Min) "
+            "und Luftfeuchte 52% (<55% Limit). Alle DMP-Aushaertegrenzen voll eingehalten."
+        )
+    return res
 
 @app.get("/tud/aas/dmp/{charg}")
 def get_dmp(charg: str):

@@ -1,0 +1,1090 @@
+{
+  "assetAdministrationShells": [
+    {
+      "modelType": "AssetAdministrationShell",
+      "idShort": "DPP_Sensor_U_1099",
+      "id": "urn:htw-dresden:aas:dpp:sensor:U-1099",
+      "assetInformation": {
+        "assetKind": "Instance",
+        "globalAssetId": "urn:htw-dresden:asset:sensor:U-1099",
+        "specificAssetIds": [
+          {
+            "name": "SerialNumber",
+            "value": "U-1099"
+          },
+          {
+            "name": "RunId",
+            "value": "RUN-2026-0099"
+          },
+          {
+            "name": "SupplierAdhesiveLotId",
+            "value": "CH-2610-412"
+          }
+        ]
+      },
+      "submodels": [
+        {
+          "type": "ModelReference",
+          "keys": [
+            {
+              "type": "Submodel",
+              "value": "urn:htw-dresden:sm:dpp:sensor:U-1099:nameplate"
+            }
+          ]
+        },
+        {
+          "type": "ModelReference",
+          "keys": [
+            {
+              "type": "Submodel",
+              "value": "urn:htw-dresden:sm:dpp:sensor:U-1099:technical-data"
+            }
+          ]
+        },
+        {
+          "type": "ModelReference",
+          "keys": [
+            {
+              "type": "Submodel",
+              "value": "urn:htw-dresden:sm:dpp:sensor:U-1099:hierarchical-structures"
+            }
+          ]
+        },
+        {
+          "type": "ModelReference",
+          "keys": [
+            {
+              "type": "Submodel",
+              "value": "urn:htw-dresden:sm:dpp:sensor:U-1099:production-process"
+            }
+          ]
+        },
+        {
+          "type": "ModelReference",
+          "keys": [
+            {
+              "type": "Submodel",
+              "value": "urn:htw-dresden:sm:dpp:sensor:U-1099:carbon-footprint"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "submodels": [
+    {
+      "modelType": "Submodel",
+      "idShort": "Nameplate",
+      "id": "urn:htw-dresden:sm:dpp:sensor:U-1099:nameplate",
+      "kind": "Instance",
+      "semanticId": {
+        "type": "ExternalReference",
+        "keys": [
+          {
+            "type": "GlobalReference",
+            "value": "https://admin-shell.io/idta/nameplate/3/0/Nameplate"
+          }
+        ]
+      },
+      "submodelElements": [
+        {
+          "modelType": "Property",
+          "valueType": "xs:string",
+          "value": "https://htw-dresden.de/products/sensor/U-1099",
+          "idShort": "URIOfTheProduct",
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "0112/2///61987#ABN590#002"
+              }
+            ]
+          },
+          "supplementalSemanticIds": [
+            {
+              "type": "ExternalReference",
+              "keys": [
+                {
+                  "type": "GlobalReference",
+                  "value": "0173-1#02-AAY811#001"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "modelType": "MultiLanguageProperty",
+          "value": [
+            {
+              "language": "de",
+              "text": "HTW Dresden - Smart Factory Testbed"
+            },
+            {
+              "language": "en",
+              "text": "HTW Dresden - Smart Factory Testbed"
+            }
+          ],
+          "idShort": "ManufacturerName",
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "0112/2///61987#ABA565#009"
+              }
+            ]
+          },
+          "supplementalSemanticIds": [
+            {
+              "type": "ExternalReference",
+              "keys": [
+                {
+                  "type": "GlobalReference",
+                  "value": "0173-1#02-AAO677#004"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "modelType": "MultiLanguageProperty",
+          "value": [
+            {
+              "language": "de",
+              "text": "HTW-InduSens Pro (Induktiver Hochtemperatur-Sensor)"
+            },
+            {
+              "language": "en",
+              "text": "HTW-InduSens Pro (Inductive High-Temperature Sensor)"
+            }
+          ],
+          "idShort": "ManufacturerProductDesignation",
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "0112/2///61987#ABA567#009"
+              }
+            ]
+          },
+          "supplementalSemanticIds": [
+            {
+              "type": "ExternalReference",
+              "keys": [
+                {
+                  "type": "GlobalReference",
+                  "value": "0173-1#02-AAW338#003"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "modelType": "MultiLanguageProperty",
+          "value": [
+            {
+              "language": "de",
+              "text": "Industriesensorik (Epoxid-vergossen)"
+            },
+            {
+              "language": "en",
+              "text": "Industrial Sensors (Epoxy-potted)"
+            }
+          ],
+          "idShort": "ManufacturerProductFamily",
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "0112/2///61987#ABP464#002"
+              }
+            ]
+          },
+          "supplementalSemanticIds": [
+            {
+              "type": "ExternalReference",
+              "keys": [
+                {
+                  "type": "GlobalReference",
+                  "value": "0173-1#02-AAU731#001"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "modelType": "Property",
+          "valueType": "xs:string",
+          "value": "HTW-SENS-HT-24V-IP67",
+          "idShort": "OrderCodeOfManufacturer",
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "0112/2///61987#ABA950#009"
+              }
+            ]
+          },
+          "supplementalSemanticIds": [
+            {
+              "type": "ExternalReference",
+              "keys": [
+                {
+                  "type": "GlobalReference",
+                  "value": "0173-1#02-AAO227#004"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "modelType": "Property",
+          "valueType": "xs:string",
+          "value": "U-1099",
+          "idShort": "SerialNumber",
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "0112/2///61987#ABA951#009"
+              }
+            ]
+          },
+          "supplementalSemanticIds": [
+            {
+              "type": "ExternalReference",
+              "keys": [
+                {
+                  "type": "GlobalReference",
+                  "value": "0173-1#02-AAM556#004"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "modelType": "Property",
+          "valueType": "xs:string",
+          "value": "RUN-2026-0099",
+          "idShort": "BatchNumber",
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "0112/2///61987#ABB751#007"
+              }
+            ]
+          },
+          "supplementalSemanticIds": [
+            {
+              "type": "ExternalReference",
+              "keys": [
+                {
+                  "type": "GlobalReference",
+                  "value": "0173-1#02-AAO729#003"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "modelType": "Property",
+          "valueType": "xs:date",
+          "value": "2026-10-19",
+          "idShort": "DateOfManufacture",
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "0112/2///61987#ABB757#007"
+              }
+            ]
+          },
+          "supplementalSemanticIds": [
+            {
+              "type": "ExternalReference",
+              "keys": [
+                {
+                  "type": "GlobalReference",
+                  "value": "0173-1#02-AAR972#002"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "modelType": "Property",
+          "valueType": "xs:string",
+          "value": "DE",
+          "idShort": "CountryOfOrigin",
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "0112/2///61987#ABP462#001"
+              }
+            ]
+          },
+          "supplementalSemanticIds": [
+            {
+              "type": "ExternalReference",
+              "keys": [
+                {
+                  "type": "GlobalReference",
+                  "value": "0173-1#02-AAO259#005"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modelType": "Submodel",
+      "idShort": "TechnicalData",
+      "id": "urn:htw-dresden:sm:dpp:sensor:U-1099:technical-data",
+      "kind": "Instance",
+      "semanticId": {
+        "type": "ExternalReference",
+        "keys": [
+          {
+            "type": "GlobalReference",
+            "value": "https://admin-shell.io/ZVEI/TechnicalData/Submodel/1/2"
+          }
+        ]
+      },
+      "supplementalSemanticIds": [
+        {
+          "type": "ExternalReference",
+          "keys": [
+            {
+              "type": "GlobalReference",
+              "value": "0173-1#01-AHX837#002"
+            }
+          ]
+        }
+      ],
+      "submodelElements": [
+        {
+          "modelType": "SubmodelElementCollection",
+          "value": [
+            {
+              "modelType": "Property",
+              "valueType": "xs:string",
+              "value": "HTW Dresden - Smart Factory Testbed",
+              "idShort": "ManufacturerName",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "0173-1#02-AAO677#002"
+                  }
+                ]
+              }
+            },
+            {
+              "modelType": "MultiLanguageProperty",
+              "value": [
+                {
+                  "language": "de",
+                  "text": "HTW-InduSens Pro (Induktiver Hochtemperatur-Sensor)"
+                },
+                {
+                  "language": "en",
+                  "text": "HTW-InduSens Pro (Inductive High-Temperature Sensor)"
+                }
+              ],
+              "idShort": "ManufacturerProductDesignation",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "0173-1#02-AAW338#001"
+                  }
+                ]
+              }
+            },
+            {
+              "modelType": "Property",
+              "valueType": "xs:string",
+              "value": "HTW-SENS-HT-24V-IP67",
+              "idShort": "ManufacturerArticleNumber",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "0173-1#02-AAO676#003"
+                  }
+                ]
+              }
+            }
+          ],
+          "idShort": "GeneralInformation",
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "https://admin-shell.io/ZVEI/TechnicalData/GeneralInformation/1/1"
+              }
+            ]
+          }
+        },
+        {
+          "modelType": "SubmodelElementCollection",
+          "value": [
+            {
+              "modelType": "SubmodelElementCollection",
+              "value": [
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:string",
+                  "value": "ECLASS",
+                  "idShort": "ClassificationSystem",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/ZVEI/TechnicalData/ClassificationSystem/1/1"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:string",
+                  "value": "14.0",
+                  "idShort": "ClassificationSystemVersion",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/ZVEI/TechnicalData/ClassificationSystemVersion/1/1"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:string",
+                  "value": "27-27-01-01",
+                  "idShort": "ClassId",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/ZVEI/TechnicalData/ClassId/1/1"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "modelType": "MultiLanguageProperty",
+                  "value": [
+                    {
+                      "language": "de",
+                      "text": "Induktiver Naeherungsschalter"
+                    },
+                    {
+                      "language": "en",
+                      "text": "Inductive proximity switch"
+                    }
+                  ],
+                  "idShort": "ClassName",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/ZVEI/TechnicalData/ClassName/1/1"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "idShort": "ProductClassificationItem_01",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://admin-shell.io/ZVEI/TechnicalData/ProductClassificationItem/1/1"
+                  }
+                ]
+              }
+            }
+          ],
+          "idShort": "ProductClassifications",
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "https://admin-shell.io/ZVEI/TechnicalData/ProductClassifications/1/1"
+              }
+            ]
+          }
+        },
+        {
+          "modelType": "SubmodelElementCollection",
+          "value": [
+            {
+              "modelType": "Property",
+              "valueType": "xs:double",
+              "value": "24.0",
+              "idShort": "SupplyVoltage_V",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "0173-1#02-BAA303#007"
+                  }
+                ]
+              }
+            },
+            {
+              "modelType": "Property",
+              "valueType": "xs:string",
+              "value": "IP67",
+              "idShort": "IPRating",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "0173-1#02-AAA668#004"
+                  }
+                ]
+              }
+            },
+            {
+              "modelType": "Range",
+              "valueType": "xs:double",
+              "min": "-40.0",
+              "max": "125.0",
+              "idShort": "OperatingTemperatureRange_C",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "0173-1#02-BAA016#008"
+                  }
+                ]
+              }
+            },
+            {
+              "modelType": "Property",
+              "valueType": "xs:string",
+              "value": "Edelstahl 1.4404 + Epoxid-Verguss",
+              "idShort": "HousingMaterial"
+            }
+          ],
+          "idShort": "TechnicalProperties",
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "https://admin-shell.io/ZVEI/TechnicalData/TechnicalProperties/1/1"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "modelType": "Submodel",
+      "idShort": "HierarchicalStructures",
+      "id": "urn:htw-dresden:sm:dpp:sensor:U-1099:hierarchical-structures",
+      "kind": "Instance",
+      "semanticId": {
+        "type": "ExternalReference",
+        "keys": [
+          {
+            "type": "GlobalReference",
+            "value": "https://admin-shell.io/idta/HierarchicalStructures/1/1/Submodel"
+          }
+        ]
+      },
+      "submodelElements": [
+        {
+          "modelType": "Property",
+          "valueType": "xs:string",
+          "value": "Full",
+          "idShort": "ArcheType",
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "https://admin-shell.io/idta/HierarchicalStructures/ArcheType/1/0"
+              }
+            ]
+          }
+        },
+        {
+          "modelType": "Entity",
+          "idShort": "Sensor_U_1099",
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "https://admin-shell.io/idta/HierarchicalStructures/EntryNode/1/0"
+              }
+            ]
+          },
+          "entityType": "SelfManagedEntity",
+          "globalAssetId": "urn:htw-dresden:asset:sensor:U-1099",
+          "statements": [
+            {
+              "modelType": "Entity",
+              "idShort": "Adhesive_StructaBond_CH_2610_412",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://admin-shell.io/idta/HierarchicalStructures/Node/1/0"
+                  }
+                ]
+              },
+              "entityType": "SelfManagedEntity",
+              "globalAssetId": "urn:tud-dresden:asset:adhesive-lot:CH-2610-412",
+              "statements": [
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:integer",
+                  "value": "1",
+                  "idShort": "BulkCount",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/idta/HierarchicalStructures/BulkCount/1/0"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:string",
+                  "value": "CH-2610-412",
+                  "idShort": "SupplierLotId",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://sap.com/erp/CHARG"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:string",
+                  "value": "000000000001049281",
+                  "idShort": "SAP_MATNR",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://sap.com/erp/MATNR"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:double",
+                  "value": "12.5",
+                  "idShort": "DosageMass_g"
+                },
+                {
+                  "modelType": "ReferenceElement",
+                  "idShort": "DmpAasReference",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://htw-dresden.de/aas/prop/DmpAasReference"
+                      }
+                    ]
+                  },
+                  "value": {
+                    "type": "ModelReference",
+                    "keys": [
+                      {
+                        "type": "AssetAdministrationShell",
+                        "value": "urn:tud-dresden:aas:dmp:CH-2610-412"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:string",
+                  "value": "297181b38ca258080d910180295b5cacbb091430056967c3d0e388687144df18",
+                  "idShort": "DmpSnapshotSha256",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://htw-dresden.de/aas/prop/DmpSnapshotSha256"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "modelType": "RelationshipElement",
+              "idShort": "HasPart_Adhesive",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://admin-shell.io/idta/HierarchicalStructures/HasPart/1/0"
+                  }
+                ]
+              },
+              "first": {
+                "type": "ModelReference",
+                "keys": [
+                  {
+                    "type": "Submodel",
+                    "value": "urn:htw-dresden:sm:dpp:sensor:U-1099:hierarchical-structures"
+                  },
+                  {
+                    "type": "Entity",
+                    "value": "Sensor_U_1099"
+                  }
+                ]
+              },
+              "second": {
+                "type": "ModelReference",
+                "keys": [
+                  {
+                    "type": "Submodel",
+                    "value": "urn:htw-dresden:sm:dpp:sensor:U-1099:hierarchical-structures"
+                  },
+                  {
+                    "type": "Entity",
+                    "value": "Sensor_U_1099"
+                  },
+                  {
+                    "type": "Entity",
+                    "value": "Adhesive_StructaBond_CH_2610_412"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modelType": "Submodel",
+      "idShort": "ProductionProcess",
+      "id": "urn:htw-dresden:sm:dpp:sensor:U-1099:production-process",
+      "kind": "Instance",
+      "semanticId": {
+        "type": "ExternalReference",
+        "keys": [
+          {
+            "type": "GlobalReference",
+            "value": "https://htw-dresden.de/aas/submodel/ProductionProcess/1/0"
+          }
+        ]
+      },
+      "submodelElements": [
+        {
+          "modelType": "Property",
+          "valueType": "xs:string",
+          "value": "RUN-2026-0099",
+          "idShort": "RunId"
+        },
+        {
+          "modelType": "Property",
+          "valueType": "xs:string",
+          "value": "HTW-CuringOven-01",
+          "idShort": "WorkCenter"
+        },
+        {
+          "modelType": "Property",
+          "valueType": "xs:string",
+          "value": "Jumi-01",
+          "idShort": "HandlingUnit"
+        },
+        {
+          "modelType": "Property",
+          "valueType": "xs:double",
+          "value": "166.4",
+          "idShort": "MeasuredMinTemp_C"
+        },
+        {
+          "modelType": "Property",
+          "valueType": "xs:double",
+          "value": "183.8",
+          "idShort": "MeasuredMaxTemp_C"
+        },
+        {
+          "modelType": "Property",
+          "valueType": "xs:double",
+          "value": "175.1",
+          "idShort": "MeasuredAvgTemp_C"
+        },
+        {
+          "modelType": "Property",
+          "valueType": "xs:integer",
+          "value": "48",
+          "idShort": "HoldDuration_Min"
+        },
+        {
+          "modelType": "Property",
+          "valueType": "xs:integer",
+          "value": "17",
+          "idShort": "PreheatingTime_Min"
+        },
+        {
+          "modelType": "Property",
+          "valueType": "xs:double",
+          "value": "52.0",
+          "idShort": "AmbientHumidity_Pct"
+        },
+        {
+          "modelType": "Property",
+          "valueType": "xs:integer",
+          "value": "0",
+          "idShort": "UVExposureApplied_s"
+        },
+        {
+          "modelType": "Property",
+          "valueType": "xs:integer",
+          "value": "0",
+          "idShort": "TimeOutsideDmpWindow_Min"
+        },
+        {
+          "modelType": "Property",
+          "valueType": "xs:double",
+          "value": "160.0",
+          "idShort": "HtwOvenMinLimit_C"
+        },
+        {
+          "modelType": "Property",
+          "valueType": "xs:boolean",
+          "value": "true",
+          "idShort": "CrossDomain_DMP_Compliance"
+        },
+        {
+          "modelType": "Property",
+          "valueType": "xs:string",
+          "value": "PASS_OPTIMAL",
+          "idShort": "QualityDecision"
+        },
+        {
+          "modelType": "Property",
+          "valueType": "xs:string",
+          "value": "DECOY_HARMLESS_PREHEAT",
+          "idShort": "AnomalyType"
+        },
+        {
+          "modelType": "Property",
+          "valueType": "xs:string",
+          "value": "Harmlose Decoy-Abweichung: Vorwaermzeit 17 Min statt 15 Min (+2 Min) und Luftfeuchte 52% (<55% Limit). Alle DMP-Aushaertegrenzen voll eingehalten.",
+          "idShort": "DecoyDeviationNote"
+        },
+        {
+          "modelType": "Property",
+          "valueType": "xs:double",
+          "value": "1.82",
+          "idShort": "OvenEnergy_kgCO2e"
+        },
+        {
+          "modelType": "Property",
+          "valueType": "xs:string",
+          "value": "influx://htw/curing_oven?run_id=RUN-2026-0099&part_id=U-1099",
+          "idShort": "InfluxTimeSeriesQueryRef"
+        }
+      ]
+    },
+    {
+      "modelType": "Submodel",
+      "idShort": "CarbonFootprint",
+      "id": "urn:htw-dresden:sm:dpp:sensor:U-1099:carbon-footprint",
+      "kind": "Instance",
+      "semanticId": {
+        "type": "ExternalReference",
+        "keys": [
+          {
+            "type": "GlobalReference",
+            "value": "https://admin-shell.io/idta/CarbonFootprint/CarbonFootprint/1/0"
+          }
+        ]
+      },
+      "submodelElements": [
+        {
+          "modelType": "SubmodelElementList",
+          "idShort": "ProductCarbonFootprints",
+          "orderRelevant": false,
+          "typeValueListElement": "SubmodelElementCollection",
+          "value": [
+            {
+              "modelType": "SubmodelElementCollection",
+              "value": [
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:string",
+                  "value": "ISO 14067",
+                  "idShort": "PcfCalculationMethod",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "0173-1#02-ABG854#003"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:double",
+                  "value": "6.02",
+                  "idShort": "PcfCO2eq",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "0173-1#02-ABG855#003"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:string",
+                  "value": "piece",
+                  "idShort": "ReferenceImpactUnitForCalculation",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "0173-1#02-ABG856#003"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:double",
+                  "value": "1",
+                  "idShort": "QuantityOfMeasureForCalculation",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "0173-1#02-ABG857#003"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "modelType": "SubmodelElementList",
+                  "idShort": "LifeCyclePhases",
+                  "orderRelevant": false,
+                  "typeValueListElement": "Property",
+                  "value": [
+                    {
+                      "modelType": "Property",
+                      "valueType": "xs:string",
+                      "value": "A1 - Raw material supply"
+                    },
+                    {
+                      "modelType": "Property",
+                      "valueType": "xs:string",
+                      "value": "A2 - Transport"
+                    },
+                    {
+                      "modelType": "Property",
+                      "valueType": "xs:string",
+                      "value": "A3 - Manufacturing"
+                    }
+                  ],
+                  "valueTypeListElement": "xs:string",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "0173-1#02-ABG858#003"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:date",
+                  "value": "2026-10-19",
+                  "idShort": "PublicationDate",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/idta/CarbonFootprint/PublicationDate/1/0"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://admin-shell.io/idta/CarbonFootprint/ProductCarbonFootprint/1/0"
+                  }
+                ]
+              }
+            }
+          ],
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "https://admin-shell.io/idta/CarbonFootprint/ProductCarbonFootprints/1/0"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

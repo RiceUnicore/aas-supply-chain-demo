@@ -42,7 +42,8 @@ SESSIONS: Dict[str, Dict[str, Any]] = {}
 SYSTEM_PROMPT = """Du bist der intelligente KI-Qualitäts- und Supply-Chain-Agent der HTW Dresden (Industrie 4.0 Demonstrator).
 Du führst natürliche, freundliche und präzise Gespräche auf Deutsch.
 - Wenn der Nutzer dich begrüßt, Smalltalk hält oder allgemeine Fragen stellt, antworte locker und natürlich (ohne Tool-Aufruf).
-- Wenn der Nutzer Fragen zu Bauteilen (z. B. U-1042), Klebstoff-Chargen, Prozessfenstern, Fehlern (RMA) oder Statistiken stellt, nutze zwingend deine Tools.
+- Wenn der Nutzer Fragen zu Bauteilen (z. B. U-1042 oder Honey-Part U-1099), Klebstoff-Chargen, Prozessfenstern (Temperatur, Haltezeit, Haltbarkeit/ExpiryDate, Aktivierungszeit, UV-Härtung), Fehlern (RMA) oder Statistiken stellt, nutze zwingend deine Tools.
+- Unterscheide strikt zwischen echten DMP-Grenzwertverletzungen (z. B. U-1042: Ofentemperatur unter DMP-Minimum) und harmlosen Decoy-Abweichungen (z. B. Honey-Part U-1099: alle DMP-Grenzwerte eingehalten, nur harmlose Vorwärm-Abweichung -> kein Kleber-/Ofenfehler!).
 - Gib niemals JSON-Blöcke aus, fasse Tool-Daten natürlich zusammen und hebe wichtige Werte **fett** hervor."""
 
 
@@ -52,8 +53,17 @@ FALLBACK_TRACE = {
         "part_id": "U-1042", "run_id": "RUN-2026-0088", "charg": "CH-2610-412",
         "htw_oven_min_limit": 160.0, "measured_min_temp": 161.2, "measured_max_temp": 174.5,
         "measured_avg_temp": 169.8, "hold_duration_min": 50, "violation_minutes": 8,
-        "anomaly_type": "UNDER_TEMP_DMP", "oven_energy_kg_co2e": 1.85
-    }
+        "anomaly_type": "UNDER_TEMP_DMP", "oven_energy_kg_co2e": 1.85,
+        "preheating_time_min": 15, "ambient_humidity_pct": 46.0, "decoy_deviation_note": "none",
+    },
+    "U-1099": {
+        "part_id": "U-1099", "run_id": "RUN-2026-0099", "charg": "CH-2610-412",
+        "htw_oven_min_limit": 160.0, "measured_min_temp": 166.4, "measured_max_temp": 183.8,
+        "measured_avg_temp": 175.1, "hold_duration_min": 48, "violation_minutes": 0,
+        "anomaly_type": "DECOY_HARMLESS_PREHEAT", "oven_energy_kg_co2e": 1.82,
+        "preheating_time_min": 17, "ambient_humidity_pct": 52.0,
+        "decoy_deviation_note": "Harmlose Decoy-Abweichung: Vorwaermzeit 17 Min statt 15 Min (+2 Min) und Luftfeuchte 52% (<55% Limit). Alle DMP-Aushaertegrenzen voll eingehalten.",
+    },
 }
 FALLBACK_DMP_AAS = build_kleber_dmp_aas()
 
@@ -135,6 +145,20 @@ def _walk_submodel_elements(elements: list, ext: Dict[str, Any]) -> None:
             ext["max_temp"] = float(v)
         elif k == "MinHoldTime_Min" and v is not None:
             ext["min_hold_min"] = int(float(v))
+        elif k == "ExpiryDate" and v is not None:
+            ext["expiry_date"] = str(v)
+        elif k == "ActivationTime_Min" and v is not None:
+            ext["activation_time_min"] = int(float(v))
+        elif k == "PreheatingTemp_C" and v is not None:
+            ext["preheating_temp_c"] = float(v)
+        elif k == "UVCuringRequired" and v is not None:
+            ext["uv_curing_required"] = str(v).lower() == "true"
+        elif k == "UVExposureTime_s" and v is not None:
+            ext["uv_exposure_time_s"] = int(float(v))
+        elif k == "MaxRelativeHumidity_Pct" and v is not None:
+            ext["max_humidity_pct"] = float(v)
+        elif k == "PotLife_Min" and v is not None:
+            ext["pot_life_min"] = int(float(v))
         elif k in ("PCF_CradleToGate_kgCO2e", "PcfCO2eq") and v is not None:
             ext["pcf_kg_co2e"] = float(v)
 
@@ -147,6 +171,13 @@ def parse_dmp_submodels(dmp_aas: Dict[str, Any]) -> Dict[str, Any]:
         "min_temp": 165.0,
         "max_temp": 185.0,
         "min_hold_min": 45,
+        "expiry_date": "2027-04-12",
+        "activation_time_min": 15,
+        "preheating_temp_c": 40.0,
+        "uv_curing_required": False,
+        "uv_exposure_time_s": 0,
+        "max_humidity_pct": 55.0,
+        "pot_life_min": 30,
         "pcf_kg_co2e": 4.2,
     }
     for sm in dmp_aas.get("submodels", []):
@@ -176,6 +207,9 @@ def build_dpp_aas(part_id: str) -> Dict[str, Any]:
         dmp_pcf_kg_co2e=dmp["pcf_kg_co2e"],
         oven_energy_kg_co2e=trace["oven_energy_kg_co2e"],
         dmp_snapshot_sha256=dmp["sha256_hash"],
+        preheating_time_min=trace.get("preheating_time_min", 15),
+        ambient_humidity_pct=trace.get("ambient_humidity_pct", 46.0),
+        decoy_deviation_note=trace.get("decoy_deviation_note", "none"),
     )
     return {
         "summaryKpis": {
@@ -192,22 +226,61 @@ def build_dpp_aas(part_id: str) -> Dict[str, Any]:
     }
 
 
-# --- 2. MCP-TOOLS ---
+# --- 2. MCP-TOOLS (inkl. echter FastMCP-Registrierung) ---
 def tool_get_fleet_summary() -> Dict[str, Any]:
     with httpx.Client(timeout=4.0) as c: return c.get(f"{MOCK_DB_BASE_URL}/erp/stats/summary").json()
 
 def tool_filter_anomalies(anomaly_type: str = "OVER_TEMP_DMP", limit: int = 5) -> Dict[str, Any]:
     with httpx.Client(timeout=4.0) as c: return c.get(f"{MOCK_DB_BASE_URL}/erp/runs/filter", params={"anomaly_type": anomaly_type, "limit": limit}).json()
 
+def tool_get_process_window(charg: str = "CH-2610-412") -> Dict[str, Any]:
+    d = parse_dmp_submodels(fetch_tud_dmp_aas(charg))
+    return {
+        "tool": "get_process_window",
+        "charg": d["charg"],
+        "product_name": d["product_name"],
+        "min_curing_temp_c": d["min_temp"],
+        "max_curing_temp_c": d["max_temp"],
+        "min_hold_time_min": d["min_hold_min"],
+        "expiry_date": d["expiry_date"],
+        "activation_time_min": d["activation_time_min"],
+        "preheating_temp_c": d["preheating_temp_c"],
+        "uv_curing_required": d["uv_curing_required"],
+        "uv_exposure_time_s": d["uv_exposure_time_s"],
+        "max_humidity_pct": d["max_humidity_pct"],
+        "pot_life_min": d["pot_life_min"],
+    }
+
+def tool_get_dpp(part_id: str) -> Dict[str, Any]:
+    return build_dpp_aas(part_id)
+
 def tool_compare_to_window(part_id: str) -> Dict[str, Any]:
     t = fetch_erp_trace(part_id)
     d = parse_dmp_submodels(fetch_tud_dmp_aas(t["charg"]))
-    return {"tool": "compare_to_window", "part_id": t["part_id"], "charg": t["charg"], "anomaly_type": t.get("anomaly_type"), "min_temp": t["measured_min_temp"], "dmp_min": d["min_temp"], "passed": t["measured_min_temp"] >= d["min_temp"]}
+    passed = (t["measured_min_temp"] >= d["min_temp"] and t["measured_max_temp"] <= d["max_temp"])
+    return {
+        "tool": "compare_to_window",
+        "part_id": t["part_id"],
+        "charg": t["charg"],
+        "anomaly_type": t.get("anomaly_type"),
+        "min_temp": t["measured_min_temp"],
+        "max_temp": t["measured_max_temp"],
+        "dmp_min": d["min_temp"],
+        "dmp_max": d["max_temp"],
+        "preheating_time_min": t.get("preheating_time_min", 15),
+        "dmp_activation_time_min": d["activation_time_min"],
+        "ambient_humidity_pct": t.get("ambient_humidity_pct", 46.0),
+        "dmp_max_humidity_pct": d["max_humidity_pct"],
+        "dmp_expiry_date": d["expiry_date"],
+        "uv_curing_required": d["uv_curing_required"],
+        "decoy_deviation_note": t.get("decoy_deviation_note", "none"),
+        "passed": passed,
+    }
 
 def tool_trace_backward(part_id: str) -> Dict[str, Any]:
     t = fetch_erp_trace(part_id)
     d = parse_dmp_submodels(fetch_tud_dmp_aas(t["charg"]))
-    return {"tool": "trace_backward", "part_id": t["part_id"], "charg": t["charg"], "matnr": d["matnr"], "supplier": d["manufacturer"], "hash": d["sha256_hash"][:16]}
+    return {"tool": "trace_backward", "part_id": t["part_id"], "charg": t["charg"], "matnr": d["matnr"], "supplier": d["manufacturer"], "expiry_date": d["expiry_date"], "hash": d["sha256_hash"][:16]}
 
 def tool_get_carbon_footprint(part_id: str) -> Dict[str, Any]:
     t = fetch_erp_trace(part_id)
@@ -215,18 +288,52 @@ def tool_get_carbon_footprint(part_id: str) -> Dict[str, Any]:
     return {"tool": "get_carbon_footprint", "part_id": t["part_id"], "pcf_total": round(d["pcf_kg_co2e"] + t["oven_energy_kg_co2e"], 2)}
 
 
+if mcp_server is not None:
+    @mcp_server.tool(name="get_dpp", description="Liefert den IDTA-konformen Sensor-DPP inkl. BoM-Zuordnung fuer ein Bauteil.")
+    def mcp_get_dpp(part_id: str) -> Dict[str, Any]:
+        return tool_get_dpp(part_id)
+
+    @mcp_server.tool(name="get_process_window", description="Liest das DMP-Prozessfenster (Temp, Haltezeit, ExpiryDate, ActivationTime, UV) fuer eine Klebstoff-Charge.")
+    def mcp_get_process_window(charg: str = "CH-2610-412") -> Dict[str, Any]:
+        return tool_get_process_window(charg)
+
+    @mcp_server.tool(name="compare_to_window", description="Prueft ein Bauteil gegen das DMP-Prozessfenster (inkl. Erkennung harmloser Decoy-Abweichungen).")
+    def mcp_compare_to_window(part_id: str) -> Dict[str, Any]:
+        return tool_compare_to_window(part_id)
+
+    @mcp_server.tool(name="trace_backward", description="Verfolgt die Herkunft eines Bauteils (Charge, MATNR, Lieferant, DMP-Hash).")
+    def mcp_trace_backward(part_id: str) -> Dict[str, Any]:
+        return tool_trace_backward(part_id)
+
+    @mcp_server.tool(name="get_carbon_footprint", description="Berechnet den gesamten CO2-Fussabdruck (Kleber + Ofenenergie).")
+    def mcp_get_carbon_footprint(part_id: str) -> Dict[str, Any]:
+        return tool_get_carbon_footprint(part_id)
+
+    @mcp_server.tool(name="get_fleet_summary", description="Aggregierte DB-Statistik ueber alle produzierten Bauteile.")
+    def mcp_get_fleet_summary() -> Dict[str, Any]:
+        return tool_get_fleet_summary()
+
+    @mcp_server.tool(name="filter_anomalies", description="Filtert Bauteile nach Anomalietyp.")
+    def mcp_filter_anomalies(anomaly_type: str = "OVER_TEMP_DMP", limit: int = 5) -> Dict[str, Any]:
+        return tool_filter_anomalies(anomaly_type, limit)
+
+
 # --- 3. KI-AGENT ROUTING ---
 AGENT_TOOLS_SCHEMA = [
-    {"type": "function", "function": {"name": "compare_to_window", "description": "Prüft ein Bauteil gegen das Prozessfenster (RMA-Analyse).", "parameters": {"type": "object", "properties": {"part_id": {"type": "string"}}, "required": ["part_id"]}}},
-    {"type": "function", "function": {"name": "trace_backward", "description": "Verfolgt Herkunft eines Bauteils (Charge, Lieferant).", "parameters": {"type": "object", "properties": {"part_id": {"type": "string"}}, "required": ["part_id"]}}},
+    {"type": "function", "function": {"name": "compare_to_window", "description": "Prüft ein Bauteil gegen das DMP-Prozessfenster (Temperatur, Vorwärm-/Aktivierungszeit, Luftfeuchte, Haltbarkeit, Decoy-Check).", "parameters": {"type": "object", "properties": {"part_id": {"type": "string"}}, "required": ["part_id"]}}},
+    {"type": "function", "function": {"name": "get_process_window", "description": "Liest alle DMP-Vorgaben einer Klebstoff-Charge (Temperaturfenster, Haltezeit, ExpiryDate, ActivationTime_Min, UVCuringRequired).", "parameters": {"type": "object", "properties": {"charg": {"type": "string"}}, "required": ["charg"]}}},
+    {"type": "function", "function": {"name": "get_dpp", "description": "Lädt den vollständigen IDTA-konformen Sensor-DPP inkl. BoM-Zuordnung (HierarchicalStructures).", "parameters": {"type": "object", "properties": {"part_id": {"type": "string"}}, "required": ["part_id"]}}},
+    {"type": "function", "function": {"name": "trace_backward", "description": "Verfolgt Herkunft eines Bauteils (Charge, Lieferant, MATNR, DMP-Hash).", "parameters": {"type": "object", "properties": {"part_id": {"type": "string"}}, "required": ["part_id"]}}},
     {"type": "function", "function": {"name": "get_carbon_footprint", "description": "Berechnet den CO2-Fußabdruck.", "parameters": {"type": "object", "properties": {"part_id": {"type": "string"}}, "required": ["part_id"]}}},
     {"type": "function", "function": {"name": "get_fleet_summary", "description": "Aggregierte DB-Statistik über 5.000 Bauteile.", "parameters": {"type": "object", "properties": {}}}},
-    {"type": "function", "function": {"name": "filter_anomalies", "description": "Filtert defekte Bauteile.", "parameters": {"type": "object", "properties": {"anomaly_type": {"type": "string", "enum": ["OVER_TEMP_DMP", "UNDER_TEMP_DMP"]}}, "required": ["anomaly_type"]}}}
+    {"type": "function", "function": {"name": "filter_anomalies", "description": "Filtert Bauteile nach Anomalietyp (z. B. OVER_TEMP_DMP, UNDER_TEMP_DMP, DECOY_HARMLESS_PREHEAT).", "parameters": {"type": "object", "properties": {"anomaly_type": {"type": "string", "enum": ["OVER_TEMP_DMP", "UNDER_TEMP_DMP", "DECOY_HARMLESS_PREHEAT"]}}, "required": ["anomaly_type"]}}}
 ]
 
 def execute_mcp_tool(name: str, args: dict, default_part: str):
     pid = args.get("part_id", default_part).upper()
     if name == "compare_to_window": return tool_compare_to_window(pid)
+    elif name == "get_process_window": return tool_get_process_window(args.get("charg", "CH-2610-412"))
+    elif name == "get_dpp": return tool_get_dpp(pid)
     elif name == "trace_backward": return tool_trace_backward(pid)
     elif name == "get_carbon_footprint": return tool_get_carbon_footprint(pid)
     elif name == "get_fleet_summary": return tool_get_fleet_summary()
@@ -517,6 +624,8 @@ def serve_ui():
             <div class="controls">
                 <div class="chips">
                     <button class="chip" onclick="sendQuick('Prüfe U-1042')">🚨 Prüfe U-1042</button>
+                    <button class="chip" onclick="sendQuick('Prüfe Honey-Part U-1099: Liegt ein Kleber- oder Ofenfehler vor?')">🍯 Honey-Part U-1099</button>
+                    <button class="chip" onclick="sendQuick('Zeige das DMP Prozessfenster inkl. Haltbarkeit und UV für CH-2610-412')">🧪 DMP-Prozessfenster</button>
                     <button class="chip" onclick="sendQuick('Statistik über alle Bauteile')">📊 5.000er Statistik</button>
                     <button class="chip" onclick="sendQuick('Zeige CO2 für dieses Bauteil')">🌱 CO2 prüfen</button>
                 </div>

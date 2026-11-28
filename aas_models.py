@@ -318,7 +318,13 @@ def build_kleber_dmp_aas(
                             prop("MinCuringTemp_C", min_temp_c, "xs:double", "https://tud-dresden.de/aas/prop/MinCuringTemp_C"),
                             prop("MaxCuringTemp_C", max_temp_c, "xs:double", "https://tud-dresden.de/aas/prop/MaxCuringTemp_C"),
                             prop("MinHoldTime_Min", min_hold_min, "xs:integer", "https://tud-dresden.de/aas/prop/MinHoldTime_Min"),
+                            prop("ExpiryDate", "2027-04-12", "xs:date", "https://tud-dresden.de/aas/prop/ExpiryDate"),
+                            prop("ActivationTime_Min", 15, "xs:integer", "https://tud-dresden.de/aas/prop/ActivationTime_Min"),
+                            prop("PreheatingTemp_C", 40.0, "xs:double", "https://tud-dresden.de/aas/prop/PreheatingTemp_C"),
+                            prop("UVCuringRequired", False, "xs:boolean", "https://tud-dresden.de/aas/prop/UVCuringRequired"),
+                            prop("UVExposureTime_s", 0, "xs:integer", "https://tud-dresden.de/aas/prop/UVExposureTime_s"),
                             prop("MaxRelativeHumidity_Pct", 55.0, "xs:double", "https://tud-dresden.de/aas/prop/MaxRelativeHumidity_Pct"),
+                            prop("StorageHumidityMax_Pct", 60.0, "xs:double", "https://tud-dresden.de/aas/prop/StorageHumidityMax_Pct"),
                             prop("PotLife_Min", 30, "xs:integer", "https://tud-dresden.de/aas/prop/PotLife_Min"),
                             rng("StorageTemperatureRange_C", 5.0, 25.0, "xs:double", "https://tud-dresden.de/aas/prop/StorageTemperatureRange_C"),
                             prop("Viscosity_mPas", 4500.0, "xs:double", "0173-1#02-AAI660#003"),
@@ -437,6 +443,10 @@ def build_sensor_dpp_aas(
     oven_energy_kg_co2e: float = 1.85,
     dmp_snapshot_sha256: Optional[str] = None,
     date_of_manufacture: str = "2026-10-18",
+    preheating_time_min: int = 15,
+    ambient_humidity_pct: float = 46.0,
+    uv_exposure_applied_s: int = 0,
+    decoy_deviation_note: str = "none",
 ) -> Dict[str, Any]:
     """Erzeugt eine IDTA-konforme AAS V3.0 Environment für den Sensor-DPP inkl. BoM-Zuordnung (IDTA 02011-1-1) zum Kleber-DMP."""
     part_clean = sanitize_id_short(part_id)
@@ -683,11 +693,15 @@ def build_sensor_dpp_aas(
             prop("MeasuredMaxTemp_C", measured_max_temp, "xs:double"),
             prop("MeasuredAvgTemp_C", measured_avg_temp, "xs:double"),
             prop("HoldDuration_Min", hold_duration_min, "xs:integer"),
+            prop("PreheatingTime_Min", preheating_time_min, "xs:integer"),
+            prop("AmbientHumidity_Pct", ambient_humidity_pct, "xs:double"),
+            prop("UVExposureApplied_s", uv_exposure_applied_s, "xs:integer"),
             prop("TimeOutsideDmpWindow_Min", violation_minutes, "xs:integer"),
             prop("HtwOvenMinLimit_C", htw_oven_min_limit, "xs:double"),
             prop("CrossDomain_DMP_Compliance", dmp_compliant, "xs:boolean"),
             prop("QualityDecision", quality_decision, "xs:string"),
             prop("AnomalyType", anomaly_type, "xs:string"),
+            prop("DecoyDeviationNote", decoy_deviation_note, "xs:string"),
             prop("OvenEnergy_kgCO2e", oven_energy_kg_co2e, "xs:double"),
             prop("InfluxTimeSeriesQueryRef", f"influx://htw/curing_oven?run_id={run_id}&part_id={part_id}", "xs:string"),
         ],
@@ -766,15 +780,51 @@ def build_sensor_dpp_aas(
     }
 
 
+def build_honeypart_sensor_dpp_aas(
+    charg: str = "CH-2610-412",
+    dmp_snapshot_sha256: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Erzeugt das Honey-Part U-1099 mit harmloser Decoy-Abweichung (+2 Min Vorwaermzeit), aber 100% innerhalb aller DMP-Grenzwerte."""
+    return build_sensor_dpp_aas(
+        part_id="U-1099",
+        charg=charg,
+        run_id="RUN-2026-0099",
+        measured_min_temp=166.4,
+        measured_max_temp=183.8,
+        measured_avg_temp=175.1,
+        hold_duration_min=48,
+        violation_minutes=0,
+        htw_oven_min_limit=160.0,
+        dmp_min_temp=165.0,
+        dmp_max_temp=185.0,
+        anomaly_type="DECOY_HARMLESS_PREHEAT",
+        dmp_pcf_kg_co2e=4.2,
+        oven_energy_kg_co2e=1.82,
+        dmp_snapshot_sha256=dmp_snapshot_sha256,
+        date_of_manufacture="2026-10-19",
+        preheating_time_min=17,
+        ambient_humidity_pct=52.0,
+        uv_exposure_applied_s=0,
+        decoy_deviation_note="Harmlose Decoy-Abweichung: Vorwaermzeit 17 Min statt 15 Min (+2 Min) und Luftfeuchte 52% (<55% Limit). Alle DMP-Aushaertegrenzen voll eingehalten.",
+    )
+
+
 def build_combined_aas_environment(
     part_id: str = "U-1042",
     charg: str = "CH-2610-412",
+    include_honeypart: bool = True,
 ) -> Dict[str, Any]:
-    """Kombiniert Kleber-DMP und Sensor-DPP (inkl. IDTA 02011 Zuordnung) in einer einzelnen AAS V3.0 Environment."""
+    """Kombiniert Kleber-DMP, Sensor-DPP U-1042 (Fehlerfall) und optional Honey-Part U-1099 in einer AAS V3.0 Environment."""
     dmp = build_kleber_dmp_aas(charg=charg)
     dmp_hash = compute_sha256(dmp)
     dpp = build_sensor_dpp_aas(part_id=part_id, charg=charg, dmp_snapshot_sha256=dmp_hash)
+    shells = list(dmp["assetAdministrationShells"]) + list(dpp["assetAdministrationShells"])
+    submodels = list(dmp["submodels"]) + list(dpp["submodels"])
+    if include_honeypart and part_id.upper() != "U-1099":
+        honey = build_honeypart_sensor_dpp_aas(charg=charg, dmp_snapshot_sha256=dmp_hash)
+        shells.extend(honey["assetAdministrationShells"])
+        submodels.extend(honey["submodels"])
     return {
-        "assetAdministrationShells": dmp["assetAdministrationShells"] + dpp["assetAdministrationShells"],
-        "submodels": dmp["submodels"] + dpp["submodels"],
+        "assetAdministrationShells": shells,
+        "submodels": submodels,
     }
