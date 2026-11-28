@@ -25,10 +25,10 @@ except ImportError:
 
 MOCK_DB_BASE_URL = os.getenv("MOCK_DB_BASE_URL", "http://127.0.0.1:8001")
 
-LLM_API_KEY = os.getenv("LLM_API_KEY", "")
+LLM_API_KEY = os.getenv("LLM_API_KEY", os.getenv("GROQ_API_KEY", ""))
 LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://api.groq.com/openai/v1")
 LLM_MODEL = os.getenv("LLM_MODEL", "openai/gpt-oss-120b")
-LLM_PROVIDER = "fallback"
+LLM_PROVIDER = os.getenv("LLM_PROVIDER", "groq")
 
 app = FastAPI(
     title="HTW Core Backend & MCP 2.x Agent",
@@ -346,7 +346,7 @@ def update_settings(config: ConfigRequest):
 
 @app.get("/api/settings")
 def get_settings():
-    return {"provider": LLM_PROVIDER, "model": LLM_MODEL, "db_online": check_mock_db_online()}
+    return {"provider": LLM_PROVIDER, "model": LLM_MODEL, "has_api_key": bool(LLM_API_KEY), "db_online": check_mock_db_online()}
 
 @app.get("/api/dpp/{part_id}")
 def api_get_dpp(part_id: str):
@@ -666,9 +666,18 @@ def serve_ui():
             const d = await r.json();
             document.getElementById('sel-provider').value = d.provider;
             document.getElementById('inp-model').value = d.model;
-            document.getElementById('llm-badge').innerHTML = `Modus: <b style="color:#fff">${d.provider.toUpperCase()}</b>`;
             const dot = document.getElementById('status-dot');
-            if(d.provider !== 'fallback') { dot.style.background = '#3b82f6'; dot.style.boxShadow = '0 0 8px #3b82f6'; } else { dot.style.background = '#f59e0b'; dot.style.boxShadow = '0 0 8px #f59e0b'; }
+            const needsKey = (d.provider === 'groq' || d.provider === 'openai') && !d.has_api_key;
+            if (needsKey) {
+                document.getElementById('llm-badge').innerHTML = `Modus: <b style="color:#fbbf24">${d.provider.toUpperCase()} (API-Key fehlt)</b>`;
+                dot.style.background = '#f59e0b'; dot.style.boxShadow = '0 0 8px #f59e0b';
+            } else if (d.provider !== 'fallback') {
+                document.getElementById('llm-badge').innerHTML = `Modus: <b style="color:#fff">${d.provider.toUpperCase()}</b>`;
+                dot.style.background = '#3b82f6'; dot.style.boxShadow = '0 0 8px #3b82f6';
+            } else {
+                document.getElementById('llm-badge').innerHTML = `Modus: <b style="color:#fff">FALLBACK</b>`;
+                dot.style.background = '#f59e0b'; dot.style.boxShadow = '0 0 8px #f59e0b';
+            }
             toggleKeyField();
         }
 
