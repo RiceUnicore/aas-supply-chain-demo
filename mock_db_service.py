@@ -4,6 +4,7 @@ import json
 import hashlib
 from fastapi import FastAPI, HTTPException
 import uvicorn
+from aas_models import build_kleber_dmp_aas
 
 app = FastAPI(title="HTW Mock DB Service (TUD & ERP)")
 
@@ -122,25 +123,16 @@ def get_dmp(charg: str):
     conn.close()
     if not row: raise HTTPException(status_code=404, detail="Charge not found")
     
-    return {
-        "assetAdministrationShells": [],
-        "submodels": [
-            {"idShort": "MaterialMasterData", "submodelElements": [
-                {"idShort": "ManufacturerName", "value": row["manufacturer"]},
-                {"idShort": "ProductName", "value": row["mat_name"]},
-                {"idShort": "MATNR", "value": row["matnr"]},
-                {"idShort": "CHARG", "value": row["charg"]}
-            ]},
-            {"idShort": "TechnicalProcessWindow", "submodelElements": [
-                {"idShort": "MinCuringTemp_C", "value": row["min_temp"]},
-                {"idShort": "MaxCuringTemp_C", "value": row["max_temp"]},
-                {"idShort": "MinHoldTime_Min", "value": row["min_hold"]}
-            ]},
-            {"idShort": "ProductCarbonFootprint", "submodelElements": [
-                {"idShort": "PCF_CradleToGate_kgCO2e", "value": row["pcf"]}
-            ]}
-        ]
-    }
+    return build_kleber_dmp_aas(
+        charg=row["charg"],
+        matnr=row["matnr"],
+        product_name=row["mat_name"],
+        manufacturer=row["manufacturer"],
+        min_temp_c=row["min_temp"],
+        max_temp_c=row["max_temp"],
+        min_hold_min=row["min_hold"],
+        pcf_kg_co2e=row["pcf"],
+    )
 
 # WICHTIG: 0.0.0.0 bindet den Server an alle Docker-Netzwerkschnittstellen
 if __name__ == "__main__":

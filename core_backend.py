@@ -10,6 +10,12 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 import uvicorn
+from aas_models import (
+    build_kleber_dmp_aas,
+    build_sensor_dpp_aas,
+    build_combined_aas_environment,
+    compute_sha256,
+)
 
 try:
     from mcp.server.fastmcp import FastMCP
@@ -49,25 +55,7 @@ FALLBACK_TRACE = {
         "anomaly_type": "UNDER_TEMP_DMP", "oven_energy_kg_co2e": 1.85
     }
 }
-FALLBACK_DMP_AAS = {
-    "assetAdministrationShells": [],
-    "submodels": [
-        {"idShort": "MaterialMasterData", "submodelElements": [
-            {"idShort": "ManufacturerName", "value": "ChemTech Solutions"},
-            {"idShort": "ProductName", "value": "StructaBond 4K-Epoxid"},
-            {"idShort": "MATNR", "value": "000000000001049281"},
-            {"idShort": "CHARG", "value": "CH-2610-412"}
-        ]},
-        {"idShort": "TechnicalProcessWindow", "submodelElements": [
-            {"idShort": "MinCuringTemp_C", "value": 165.0},
-            {"idShort": "MaxCuringTemp_C", "value": 185.0},
-            {"idShort": "MinHoldTime_Min", "value": 45}
-        ]},
-        {"idShort": "ProductCarbonFootprint", "submodelElements": [
-            {"idShort": "PCF_CradleToGate_kgCO2e", "value": 4.2}
-        ]}
-    ]
-}
+FALLBACK_DMP_AAS = build_kleber_dmp_aas()
 
 
 def check_mock_db_online() -> bool:
@@ -99,44 +87,108 @@ def fetch_tud_dmp_aas(charg: str) -> Dict[str, Any]:
     except: pass
     return FALLBACK_DMP_AAS
 
+def _extract_mlp_text(val: Any) -> Optional[str]:
+    if isinstance(val, str):
+        return val
+    if isinstance(val, list):
+        for entry in val:
+            if isinstance(entry, dict) and entry.get("language") == "de":
+                return entry.get("text")
+        if val and isinstance(val[0], dict):
+            return val[0].get("text")
+    return None
+
+def _walk_submodel_elements(elements: list, ext: Dict[str, Any]) -> None:
+    for el in elements:
+        if not isinstance(el, dict):
+            continue
+        k = el.get("idShort")
+        mtype = el.get("modelType")
+        v = el.get("value")
+
+        if mtype in ("SubmodelElementCollection", "SubmodelElementList") and isinstance(v, list):
+            _walk_submodel_elements(v, ext)
+            continue
+        if mtype == "Entity" and isinstance(el.get("statements"), list):
+            _walk_submodel_elements(el["statements"], ext)
+            continue
+        if mtype == "Range" and k == "CuringTemperatureRange_C":
+            if el.get("min") is not None:
+                ext["min_temp"] = float(el["min"])
+            if el.get("max") is not None:
+                ext["max_temp"] = float(el["max"])
+            continue
+
+        if k == "ManufacturerName":
+            txt = _extract_mlp_text(v)
+            if txt: ext["manufacturer"] = txt
+        elif k in ("ProductName", "ManufacturerProductDesignation"):
+            txt = _extract_mlp_text(v)
+            if txt: ext["product_name"] = txt
+        elif k in ("MATNR", "OrderCodeOfManufacturer", "SAP_MATNR"):
+            if v is not None: ext["matnr"] = str(v)
+        elif k in ("CHARG", "BatchNumber", "SupplierLotId"):
+            if v is not None: ext["charg"] = str(v)
+        elif k == "MinCuringTemp_C" and v is not None:
+            ext["min_temp"] = float(v)
+        elif k == "MaxCuringTemp_C" and v is not None:
+            ext["max_temp"] = float(v)
+        elif k == "MinHoldTime_Min" and v is not None:
+            ext["min_hold_min"] = int(float(v))
+        elif k in ("PCF_CradleToGate_kgCO2e", "PcfCO2eq") and v is not None:
+            ext["pcf_kg_co2e"] = float(v)
+
 def parse_dmp_submodels(dmp_aas: Dict[str, Any]) -> Dict[str, Any]:
     ext = {
-        "manufacturer": "ChemTech", "product_name": "StructaBond", "matnr": "000000000001049281",
-        "charg": "CH-2610-412", "min_temp": 165.0, "max_temp": 185.0, "min_hold_min": 45, "pcf_kg_co2e": 4.2
+        "manufacturer": "ChemTech Solutions (TU Dresden Simulation)",
+        "product_name": "StructaBond 4K-Epoxid",
+        "matnr": "000000000001049281",
+        "charg": "CH-2610-412",
+        "min_temp": 165.0,
+        "max_temp": 185.0,
+        "min_hold_min": 45,
+        "pcf_kg_co2e": 4.2,
     }
     for sm in dmp_aas.get("submodels", []):
-        for el in sm.get("submodelElements", []):
-            k, v = el.get("idShort"), el.get("value")
-            if k == "ManufacturerName": ext["manufacturer"] = v
-            elif k == "ProductName": ext["product_name"] = v
-            elif k == "MATNR": ext["matnr"] = v
-            elif k == "CHARG": ext["charg"] = v
-            elif k == "MinCuringTemp_C": ext["min_temp"] = float(v)
-            elif k == "MaxCuringTemp_C": ext["max_temp"] = float(v)
-            elif k == "MinHoldTime_Min": ext["min_hold_min"] = int(v)
-            elif k == "PCF_CradleToGate_kgCO2e": ext["pcf_kg_co2e"] = float(v)
-    ext["sha256_hash"] = hashlib.sha256(json.dumps(dmp_aas, sort_keys=True).encode()).hexdigest()
+        _walk_submodel_elements(sm.get("submodelElements", []), ext)
+    ext["sha256_hash"] = compute_sha256(dmp_aas)
     return ext
 
 def build_dpp_aas(part_id: str) -> Dict[str, Any]:
     trace = fetch_erp_trace(part_id)
-    dmp = parse_dmp_submodels(fetch_tud_dmp_aas(trace["charg"]))
+    dmp_aas = fetch_tud_dmp_aas(trace["charg"])
+    dmp = parse_dmp_submodels(dmp_aas)
     ok = (trace["measured_min_temp"] >= dmp["min_temp"] and trace["measured_max_temp"] <= dmp["max_temp"])
+    dpp_env = build_sensor_dpp_aas(
+        part_id=trace["part_id"],
+        charg=trace["charg"],
+        matnr=dmp["matnr"],
+        run_id=trace.get("run_id", "RUN-2026-0088"),
+        measured_min_temp=trace["measured_min_temp"],
+        measured_max_temp=trace["measured_max_temp"],
+        measured_avg_temp=trace.get("measured_avg_temp", round((trace["measured_min_temp"] + trace["measured_max_temp"]) / 2.0, 1)),
+        hold_duration_min=trace.get("hold_duration_min", 50),
+        violation_minutes=trace.get("violation_minutes", 0 if ok else 8),
+        htw_oven_min_limit=trace.get("htw_oven_min_limit", 160.0),
+        dmp_min_temp=dmp["min_temp"],
+        dmp_max_temp=dmp["max_temp"],
+        anomaly_type=trace.get("anomaly_type", "UNKNOWN"),
+        dmp_pcf_kg_co2e=dmp["pcf_kg_co2e"],
+        oven_energy_kg_co2e=trace["oven_energy_kg_co2e"],
+        dmp_snapshot_sha256=dmp["sha256_hash"],
+    )
     return {
-        "modelType": "AssetAdministrationShellEnvironment",
         "summaryKpis": {
-            "partId": part_id, "batchCharg": trace["charg"], "anomalyType": trace.get("anomaly_type", "UNKNOWN"),
+            "partId": trace["part_id"],
+            "batchCharg": trace["charg"],
+            "anomalyType": trace.get("anomaly_type", "UNKNOWN"),
             "measuredRangeC": f"{trace['measured_min_temp']} - {trace['measured_max_temp']} °C",
             "allowedWindowC": f"{dmp['min_temp']} - {dmp['max_temp']} °C",
-            "dmpCompliant": ok, "totalPcfKgCo2e": round(dmp["pcf_kg_co2e"] + trace["oven_energy_kg_co2e"], 2)
+            "dmpCompliant": ok,
+            "totalPcfKgCo2e": round(dmp["pcf_kg_co2e"] + trace["oven_energy_kg_co2e"], 2),
         },
-        "assetAdministrationShells": [{"idShort": f"DPP_{part_id}"}],
-        "submodels": [
-            {"idShort": "ProductionProcess", "submodelElements": [
-                {"idShort": "MeasuredMinTemp_C", "value": trace["measured_min_temp"]},
-                {"idShort": "CrossDomain_DMP_Compliance", "value": ok}
-            ]}
-        ]
+        "assetAdministrationShells": dpp_env["assetAdministrationShells"],
+        "submodels": dpp_env["submodels"],
     }
 
 
@@ -300,6 +352,23 @@ def get_settings():
 def api_get_dpp(part_id: str):
     try: return build_dpp_aas(part_id)
     except KeyError as e: raise HTTPException(status_code=404, detail=str(e))
+
+@app.get("/api/aas/dmp/{charg}")
+def api_get_dmp_aas(charg: str):
+    return fetch_tud_dmp_aas(charg)
+
+@app.get("/api/aas/environment/{part_id}")
+def api_get_aas_environment(part_id: str):
+    try:
+        trace = fetch_erp_trace(part_id)
+        dmp_env = fetch_tud_dmp_aas(trace["charg"])
+        dpp_resp = build_dpp_aas(part_id)
+        return {
+            "assetAdministrationShells": dmp_env.get("assetAdministrationShells", []) + dpp_resp.get("assetAdministrationShells", []),
+            "submodels": dmp_env.get("submodels", []) + dpp_resp.get("submodels", []),
+        }
+    except KeyError as e:
+        raise HTTPException(status_code=404, detail=str(e))
 
 @app.post("/api/reset")
 def api_reset(req: ResetRequest):

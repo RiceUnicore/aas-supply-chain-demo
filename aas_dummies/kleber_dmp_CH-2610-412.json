@@ -1,0 +1,954 @@
+{
+  "assetAdministrationShells": [
+    {
+      "modelType": "AssetAdministrationShell",
+      "idShort": "DMP_Adhesive_CH_2610_412",
+      "id": "urn:tud-dresden:aas:dmp:CH-2610-412",
+      "assetInformation": {
+        "assetKind": "Instance",
+        "globalAssetId": "urn:tud-dresden:asset:adhesive-lot:CH-2610-412",
+        "specificAssetIds": [
+          {
+            "name": "CHARG",
+            "value": "CH-2610-412"
+          },
+          {
+            "name": "MATNR",
+            "value": "000000000001049281"
+          }
+        ]
+      },
+      "submodels": [
+        {
+          "type": "ModelReference",
+          "keys": [
+            {
+              "type": "Submodel",
+              "value": "urn:tud-dresden:sm:dmp:CH-2610-412:nameplate"
+            }
+          ]
+        },
+        {
+          "type": "ModelReference",
+          "keys": [
+            {
+              "type": "Submodel",
+              "value": "urn:tud-dresden:sm:dmp:CH-2610-412:technical-data"
+            }
+          ]
+        },
+        {
+          "type": "ModelReference",
+          "keys": [
+            {
+              "type": "Submodel",
+              "value": "urn:tud-dresden:sm:dmp:CH-2610-412:carbon-footprint"
+            }
+          ]
+        },
+        {
+          "type": "ModelReference",
+          "keys": [
+            {
+              "type": "Submodel",
+              "value": "urn:tud-dresden:sm:dmp:CH-2610-412:traceability"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "submodels": [
+    {
+      "modelType": "Submodel",
+      "idShort": "Nameplate",
+      "id": "urn:tud-dresden:sm:dmp:CH-2610-412:nameplate",
+      "kind": "Instance",
+      "semanticId": {
+        "type": "ExternalReference",
+        "keys": [
+          {
+            "type": "GlobalReference",
+            "value": "https://admin-shell.io/idta/nameplate/3/0/Nameplate"
+          }
+        ]
+      },
+      "submodelElements": [
+        {
+          "modelType": "Property",
+          "valueType": "xs:string",
+          "value": "https://tud-dresden.de/materials/adhesive/CH-2610-412",
+          "idShort": "URIOfTheProduct",
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "0112/2///61987#ABN590#002"
+              }
+            ]
+          },
+          "supplementalSemanticIds": [
+            {
+              "type": "ExternalReference",
+              "keys": [
+                {
+                  "type": "GlobalReference",
+                  "value": "0173-1#02-AAY811#001"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "modelType": "MultiLanguageProperty",
+          "value": [
+            {
+              "language": "de",
+              "text": "ChemTech Solutions (TU Dresden Simulation)"
+            },
+            {
+              "language": "en",
+              "text": "ChemTech Solutions (TU Dresden Simulation)"
+            }
+          ],
+          "idShort": "ManufacturerName",
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "0112/2///61987#ABA565#009"
+              }
+            ]
+          },
+          "supplementalSemanticIds": [
+            {
+              "type": "ExternalReference",
+              "keys": [
+                {
+                  "type": "GlobalReference",
+                  "value": "0173-1#02-AAO677#004"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "modelType": "MultiLanguageProperty",
+          "value": [
+            {
+              "language": "de",
+              "text": "StructaBond 4K-Epoxid"
+            },
+            {
+              "language": "en",
+              "text": "StructaBond 4K-Epoxid"
+            }
+          ],
+          "idShort": "ManufacturerProductDesignation",
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "0112/2///61987#ABA567#009"
+              }
+            ]
+          },
+          "supplementalSemanticIds": [
+            {
+              "type": "ExternalReference",
+              "keys": [
+                {
+                  "type": "GlobalReference",
+                  "value": "0173-1#02-AAW338#003"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "modelType": "MultiLanguageProperty",
+          "value": [
+            {
+              "language": "de",
+              "text": "Hochtemperatur-Strukturklebstoff (2K-Epoxid)"
+            },
+            {
+              "language": "en",
+              "text": "High-Temperature Structural Adhesive (2K Epoxy)"
+            }
+          ],
+          "idShort": "ManufacturerProductFamily",
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "0112/2///61987#ABP464#002"
+              }
+            ]
+          },
+          "supplementalSemanticIds": [
+            {
+              "type": "ExternalReference",
+              "keys": [
+                {
+                  "type": "GlobalReference",
+                  "value": "0173-1#02-AAU731#001"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "modelType": "Property",
+          "valueType": "xs:string",
+          "value": "000000000001049281",
+          "idShort": "OrderCodeOfManufacturer",
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "0112/2///61987#ABA950#009"
+              }
+            ]
+          },
+          "supplementalSemanticIds": [
+            {
+              "type": "ExternalReference",
+              "keys": [
+                {
+                  "type": "GlobalReference",
+                  "value": "0173-1#02-AAO227#004"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "modelType": "Property",
+          "valueType": "xs:string",
+          "value": "CH-2610-412",
+          "idShort": "BatchNumber",
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "0112/2///61987#ABB751#007"
+              }
+            ]
+          },
+          "supplementalSemanticIds": [
+            {
+              "type": "ExternalReference",
+              "keys": [
+                {
+                  "type": "GlobalReference",
+                  "value": "0173-1#02-AAO729#003"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "modelType": "Property",
+          "valueType": "xs:date",
+          "value": "2026-10-12",
+          "idShort": "DateOfManufacture",
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "0112/2///61987#ABB757#007"
+              }
+            ]
+          },
+          "supplementalSemanticIds": [
+            {
+              "type": "ExternalReference",
+              "keys": [
+                {
+                  "type": "GlobalReference",
+                  "value": "0173-1#02-AAR972#002"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "modelType": "Property",
+          "valueType": "xs:string",
+          "value": "DE",
+          "idShort": "CountryOfOrigin",
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "0112/2///61987#ABP462#001"
+              }
+            ]
+          },
+          "supplementalSemanticIds": [
+            {
+              "type": "ExternalReference",
+              "keys": [
+                {
+                  "type": "GlobalReference",
+                  "value": "0173-1#02-AAO259#005"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "modelType": "SubmodelElementCollection",
+          "value": [
+            {
+              "modelType": "Property",
+              "valueType": "xs:string",
+              "value": "000000000001049281",
+              "idShort": "MATNR",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://sap.com/erp/MATNR"
+                  }
+                ]
+              }
+            },
+            {
+              "modelType": "Property",
+              "valueType": "xs:string",
+              "value": "CH-2610-412",
+              "idShort": "CHARG",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://sap.com/erp/CHARG"
+                  }
+                ]
+              }
+            },
+            {
+              "modelType": "Property",
+              "valueType": "xs:string",
+              "value": "StructaBond 4K-Epoxid",
+              "idShort": "ProductName"
+            }
+          ],
+          "idShort": "AssetSpecificProperties",
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "0173-1#02-ABI218#003"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "modelType": "Submodel",
+      "idShort": "TechnicalData",
+      "id": "urn:tud-dresden:sm:dmp:CH-2610-412:technical-data",
+      "kind": "Instance",
+      "semanticId": {
+        "type": "ExternalReference",
+        "keys": [
+          {
+            "type": "GlobalReference",
+            "value": "https://admin-shell.io/ZVEI/TechnicalData/Submodel/1/2"
+          }
+        ]
+      },
+      "supplementalSemanticIds": [
+        {
+          "type": "ExternalReference",
+          "keys": [
+            {
+              "type": "GlobalReference",
+              "value": "0173-1#01-AHX837#002"
+            }
+          ]
+        }
+      ],
+      "submodelElements": [
+        {
+          "modelType": "SubmodelElementCollection",
+          "value": [
+            {
+              "modelType": "Property",
+              "valueType": "xs:string",
+              "value": "ChemTech Solutions (TU Dresden Simulation)",
+              "idShort": "ManufacturerName",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "0173-1#02-AAO677#002"
+                  }
+                ]
+              }
+            },
+            {
+              "modelType": "MultiLanguageProperty",
+              "value": [
+                {
+                  "language": "de",
+                  "text": "StructaBond 4K-Epoxid"
+                },
+                {
+                  "language": "en",
+                  "text": "StructaBond 4K-Epoxid"
+                }
+              ],
+              "idShort": "ManufacturerProductDesignation",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "0173-1#02-AAW338#001"
+                  }
+                ]
+              }
+            },
+            {
+              "modelType": "Property",
+              "valueType": "xs:string",
+              "value": "000000000001049281",
+              "idShort": "ManufacturerArticleNumber",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "0173-1#02-AAO676#003"
+                  }
+                ]
+              }
+            },
+            {
+              "modelType": "Property",
+              "valueType": "xs:string",
+              "value": "SB4K-CH-2610-412",
+              "idShort": "ManufacturerOrderCode",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "0173-1#02-AAO227#002"
+                  }
+                ]
+              }
+            }
+          ],
+          "idShort": "GeneralInformation",
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "https://admin-shell.io/ZVEI/TechnicalData/GeneralInformation/1/1"
+              }
+            ]
+          }
+        },
+        {
+          "modelType": "SubmodelElementCollection",
+          "value": [
+            {
+              "modelType": "SubmodelElementCollection",
+              "value": [
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:string",
+                  "value": "ECLASS",
+                  "idShort": "ClassificationSystem",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/ZVEI/TechnicalData/ClassificationSystem/1/1"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:string",
+                  "value": "14.0",
+                  "idShort": "ClassificationSystemVersion",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/ZVEI/TechnicalData/ClassificationSystemVersion/1/1"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:string",
+                  "value": "23-07-15-01",
+                  "idShort": "ClassId",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/ZVEI/TechnicalData/ClassId/1/1"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "modelType": "MultiLanguageProperty",
+                  "value": [
+                    {
+                      "language": "de",
+                      "text": "Epoxidharz-Klebstoff"
+                    },
+                    {
+                      "language": "en",
+                      "text": "Epoxy resin adhesive"
+                    }
+                  ],
+                  "idShort": "ClassName",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/ZVEI/TechnicalData/ClassName/1/1"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "idShort": "ProductClassificationItem_01",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://admin-shell.io/ZVEI/TechnicalData/ProductClassificationItem/1/1"
+                  }
+                ]
+              }
+            }
+          ],
+          "idShort": "ProductClassifications",
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "https://admin-shell.io/ZVEI/TechnicalData/ProductClassifications/1/1"
+              }
+            ]
+          }
+        },
+        {
+          "modelType": "SubmodelElementCollection",
+          "value": [
+            {
+              "modelType": "SubmodelElementCollection",
+              "value": [
+                {
+                  "modelType": "Range",
+                  "valueType": "xs:double",
+                  "min": "165.0",
+                  "max": "185.0",
+                  "idShort": "CuringTemperatureRange_C",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "0173-1#02-BAA120#008"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:double",
+                  "value": "165.0",
+                  "idShort": "MinCuringTemp_C",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://tud-dresden.de/aas/prop/MinCuringTemp_C"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:double",
+                  "value": "185.0",
+                  "idShort": "MaxCuringTemp_C",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://tud-dresden.de/aas/prop/MaxCuringTemp_C"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:integer",
+                  "value": "45",
+                  "idShort": "MinHoldTime_Min",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://tud-dresden.de/aas/prop/MinHoldTime_Min"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:double",
+                  "value": "55.0",
+                  "idShort": "MaxRelativeHumidity_Pct",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://tud-dresden.de/aas/prop/MaxRelativeHumidity_Pct"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:integer",
+                  "value": "30",
+                  "idShort": "PotLife_Min",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://tud-dresden.de/aas/prop/PotLife_Min"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "modelType": "Range",
+                  "valueType": "xs:double",
+                  "min": "5.0",
+                  "max": "25.0",
+                  "idShort": "StorageTemperatureRange_C",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://tud-dresden.de/aas/prop/StorageTemperatureRange_C"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:double",
+                  "value": "4500.0",
+                  "idShort": "Viscosity_mPas",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "0173-1#02-AAI660#003"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:string",
+                  "value": "2:1 (Harz:Haerter)",
+                  "idShort": "MixingRatio",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://tud-dresden.de/aas/prop/MixingRatio"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "idShort": "ProcessingWindow",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://tud-dresden.de/aas/TechnicalData/ProcessingWindow/1/0"
+                  }
+                ]
+              }
+            }
+          ],
+          "idShort": "TechnicalProperties",
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "https://admin-shell.io/ZVEI/TechnicalData/TechnicalProperties/1/1"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "modelType": "Submodel",
+      "idShort": "CarbonFootprint",
+      "id": "urn:tud-dresden:sm:dmp:CH-2610-412:carbon-footprint",
+      "kind": "Instance",
+      "semanticId": {
+        "type": "ExternalReference",
+        "keys": [
+          {
+            "type": "GlobalReference",
+            "value": "https://admin-shell.io/idta/CarbonFootprint/CarbonFootprint/1/0"
+          }
+        ]
+      },
+      "submodelElements": [
+        {
+          "modelType": "SubmodelElementList",
+          "idShort": "ProductCarbonFootprints",
+          "orderRelevant": false,
+          "typeValueListElement": "SubmodelElementCollection",
+          "value": [
+            {
+              "modelType": "SubmodelElementCollection",
+              "value": [
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:string",
+                  "value": "ISO 14067",
+                  "idShort": "PcfCalculationMethod",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "0173-1#02-ABG854#003"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:double",
+                  "value": "4.2",
+                  "idShort": "PcfCO2eq",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "0173-1#02-ABG855#003"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:string",
+                  "value": "kg",
+                  "idShort": "ReferenceImpactUnitForCalculation",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "0173-1#02-ABG856#003"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:double",
+                  "value": "1",
+                  "idShort": "QuantityOfMeasureForCalculation",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "0173-1#02-ABG857#003"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "modelType": "SubmodelElementList",
+                  "idShort": "LifeCyclePhases",
+                  "orderRelevant": false,
+                  "typeValueListElement": "Property",
+                  "value": [
+                    {
+                      "modelType": "Property",
+                      "valueType": "xs:string",
+                      "value": "A1 - Raw material supply"
+                    },
+                    {
+                      "modelType": "Property",
+                      "valueType": "xs:string",
+                      "value": "A2 - Transport"
+                    },
+                    {
+                      "modelType": "Property",
+                      "valueType": "xs:string",
+                      "value": "A3 - Manufacturing"
+                    }
+                  ],
+                  "valueTypeListElement": "xs:string",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "0173-1#02-ABG858#003"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:date",
+                  "value": "2026-10-12",
+                  "idShort": "PublicationDate",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/idta/CarbonFootprint/PublicationDate/1/0"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://admin-shell.io/idta/CarbonFootprint/ProductCarbonFootprint/1/0"
+                  }
+                ]
+              }
+            }
+          ],
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "https://admin-shell.io/idta/CarbonFootprint/ProductCarbonFootprints/1/0"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "modelType": "Submodel",
+      "idShort": "Traceability",
+      "id": "urn:tud-dresden:sm:dmp:CH-2610-412:traceability",
+      "kind": "Instance",
+      "semanticId": {
+        "type": "ExternalReference",
+        "keys": [
+          {
+            "type": "GlobalReference",
+            "value": "https://htw-dresden.de/aas/submodel/Traceability/1/0"
+          }
+        ]
+      },
+      "submodelElements": [
+        {
+          "modelType": "Property",
+          "valueType": "xs:string",
+          "value": "TU Dresden / ChemTech Solutions",
+          "idShort": "SupplierOrganization"
+        },
+        {
+          "modelType": "Property",
+          "valueType": "xs:string",
+          "value": "CH-2610-412",
+          "idShort": "SupplierLotId"
+        },
+        {
+          "modelType": "Property",
+          "valueType": "xs:string",
+          "value": "000000000001049281",
+          "idShort": "SAP_MATNR"
+        },
+        {
+          "modelType": "Property",
+          "valueType": "xs:string",
+          "value": "DE",
+          "idShort": "OriginCountry"
+        },
+        {
+          "modelType": "Property",
+          "valueType": "xs:string",
+          "value": "Bisphenol-A-Epoxidharz + Aminhaerter",
+          "idShort": "RawMaterialBase"
+        },
+        {
+          "modelType": "Property",
+          "valueType": "xs:string",
+          "value": "urn:upstream:chemical-precursor:LOT-2026-091",
+          "idShort": "UpstreamSupplyChainReference"
+        },
+        {
+          "modelType": "Property",
+          "valueType": "xs:string",
+          "value": "Thermische Trennung oberhalb 220 C fuer Komponenten-Rueckgewinnung moeglich",
+          "idShort": "RecyclabilityNote"
+        }
+      ]
+    }
+  ]
+}
