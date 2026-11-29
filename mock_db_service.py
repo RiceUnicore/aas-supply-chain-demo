@@ -170,6 +170,49 @@ def filter_runs(anomaly_type: str = "POT_LIFE_EXCEEDED", limit: int = 5):
     return {"results": [dict(r) for r in rows]}
 
 
+@app.get("/erp/batch/{charg}/parts")
+def get_batch_parts(charg: str, limit: int = 20):
+    charg_up = charg.upper().strip()
+    conn = get_db()
+    rows = conn.execute(
+        "SELECT * FROM htw_production_runs WHERE charg = ?",
+        (charg_up,),
+    ).fetchall()
+    conn.close()
+    if not rows:
+        raise HTTPException(status_code=404, detail=f"Charge {charg_up} hat keine Produktionsdaten")
+
+    breakdown = {}
+    affected = []
+    ok_count = 0
+    for r in rows:
+        at = r["anomaly_type"]
+        breakdown[at] = breakdown.get(at, 0) + 1
+        if at == "OK":
+            ok_count += 1
+        else:
+            affected.append({
+                "part_id": r["part_id"],
+                "run_id": r["run_id"],
+                "anomaly_type": at,
+                "measured_min_temp": r["measured_min"],
+                "measured_max_temp": r["measured_max"],
+                "clamping_pressure_bar": r["clamping_pressure_bar"],
+                "pot_life_elapsed_min": r["pot_life_elapsed_min"],
+                "surface_cleanliness_ok": bool(r["surface_clean"]),
+                "mixing_ratio_deviation_pct": r["mixing_deviation_pct"],
+            })
+
+    return {
+        "charg": charg_up,
+        "total_parts_in_batch": len(rows),
+        "ok_count": ok_count,
+        "faulty_or_noteworthy_count": len(affected),
+        "anomaly_breakdown": breakdown,
+        "affected_parts": affected[:limit],
+    }
+
+
 @app.get("/erp/trace/{part_id}")
 def get_trace(part_id: str):
     conn = get_db()

@@ -383,6 +383,44 @@ def tool_trace_backward(part_id: str) -> Dict[str, Any]:
     d = parse_dmp_submodels(fetch_tud_dmp_aas(t["charg"]))
     return {"tool": "trace_backward", "part_id": t["part_id"], "charg": t["charg"], "matnr": d["matnr"], "supplier": d["manufacturer"], "expiry_date": d["expiry_date"], "hash": d["sha256_hash"][:16]}
 
+def tool_trace_forward(charg: str = "CH-2610-412") -> Dict[str, Any]:
+    """Vorwaerts-Rueckverfolgung: findet alle weiteren Bauteile und Fehlerfaelle aus derselben Klebstoff-Charge."""
+    charg_up = charg.upper().strip()
+    try:
+        with httpx.Client(timeout=4.0) as c:
+            r = c.get(f"{MOCK_DB_BASE_URL}/erp/batch/{charg_up}/parts")
+            if r.status_code == 200:
+                res = r.json()
+                res["tool"] = "trace_forward"
+                return res
+    except Exception:
+        pass
+    # Fallback auf lokale Demo-Daten derselben Charge
+    matching = [v for v in FALLBACK_TRACE.values() if v["charg"].upper() == charg_up]
+    breakdown: Dict[str, int] = {}
+    affected = []
+    for m in matching:
+        at = m["anomaly_type"]
+        breakdown[at] = breakdown.get(at, 0) + 1
+        if at != "OK":
+            affected.append({
+                "part_id": m["part_id"],
+                "run_id": m["run_id"],
+                "anomaly_type": at,
+                "measured_min_temp": m["measured_min_temp"],
+                "clamping_pressure_bar": m.get("clamping_pressure_bar"),
+                "pot_life_elapsed_min": m.get("pot_life_elapsed_min"),
+            })
+    return {
+        "tool": "trace_forward",
+        "charg": charg_up,
+        "total_parts_in_batch": len(matching),
+        "ok_count": sum(1 for m in matching if m["anomaly_type"] == "OK"),
+        "faulty_or_noteworthy_count": len(affected),
+        "anomaly_breakdown": breakdown,
+        "affected_parts": affected,
+    }
+
 
 if mcp_server is not None:
     @mcp_server.tool(name="get_dpp", description="Liefert den IDTA-konformen Sensor-DPP inkl. BoM-Zuordnung fuer ein Bauteil.")
@@ -405,6 +443,10 @@ if mcp_server is not None:
     def mcp_trace_backward(part_id: str) -> Dict[str, Any]:
         return tool_trace_backward(part_id)
 
+    @mcp_server.tool(name="trace_forward", description="Vorwaerts-Tracing: Findet alle anderen betroffenen Bauteile und Fehlerfaelle aus derselben Klebstoff-Charge.")
+    def mcp_trace_forward(charg: str = "CH-2610-412") -> Dict[str, Any]:
+        return tool_trace_forward(charg)
+
     @mcp_server.tool(name="get_fleet_summary", description="Aggregierte DB-Statistik ueber alle 5.000 Bauteile inkl. Aufschluesselung nach Leim- & Ofen-Anomalien.")
     def mcp_get_fleet_summary() -> Dict[str, Any]:
         return tool_get_fleet_summary()
@@ -421,6 +463,7 @@ AGENT_TOOLS_SCHEMA = [
     {"type": "function", "function": {"name": "get_process_window", "description": "Liest alle DMP-Vorgaben einer Klebstoff-Charge (Ofenfenster, Haltbarkeit, Topfzeit, Anpressdruck, Klebespalt, Oberflächenbehandlung).", "parameters": {"type": "object", "properties": {"charg": {"type": "string"}}, "required": ["charg"]}}},
     {"type": "function", "function": {"name": "get_dpp", "description": "Lädt den vollständigen IDTA-konformen Sensor-DPP inkl. BoM-Zuordnung (HierarchicalStructures).", "parameters": {"type": "object", "properties": {"part_id": {"type": "string"}}, "required": ["part_id"]}}},
     {"type": "function", "function": {"name": "trace_backward", "description": "Verfolgt Herkunft eines Bauteils (Charge, Lieferant, MATNR, Haltbarkeit, DMP-Hash).", "parameters": {"type": "object", "properties": {"part_id": {"type": "string"}}, "required": ["part_id"]}}},
+    {"type": "function", "function": {"name": "trace_forward", "description": "Vorwärts-Tracing für eine Klebstoff-Charge: Findet alle weiteren Bauteile und Fehlerfälle aus derselben Charge (z. B. ob es noch weitere Probleme in CH-2610-412 gibt).", "parameters": {"type": "object", "properties": {"charg": {"type": "string"}}, "required": ["charg"]}}},
     {"type": "function", "function": {"name": "get_fleet_summary", "description": "Aggregierte DB-Statistik über alle 5.000 Bauteile inkl. Verteilung der Leim- und Ofen-Fehler.", "parameters": {"type": "object", "properties": {}}}},
     {"type": "function", "function": {"name": "filter_anomalies", "description": "Filtert Bauteile nach Anomalietyp (Ofen- oder Schalen-Leim-Fehler).", "parameters": {"type": "object", "properties": {"anomaly_type": {"type": "string", "enum": ["UNDER_TEMP_DMP", "OVER_TEMP_DMP", "LOW_CLAMPING_PRESSURE", "POT_LIFE_EXCEEDED", "SURFACE_CONTAMINATION", "MIXING_RATIO_ERROR", "POT_LIFE_AND_CLAMPING_FAULT", "DECOY_HARMLESS_PREHEAT"]}}, "required": ["anomaly_type"]}}}
 ]
@@ -432,6 +475,7 @@ def execute_mcp_tool(name: str, args: dict, default_part: str):
     elif name == "get_process_window": return tool_get_process_window(args.get("charg", "CH-2610-412"))
     elif name == "get_dpp": return tool_get_dpp(pid)
     elif name == "trace_backward": return tool_trace_backward(pid)
+    elif name == "trace_forward": return tool_trace_forward(args.get("charg", "CH-2610-412"))
     elif name == "get_fleet_summary": return tool_get_fleet_summary()
     elif name == "filter_anomalies": return tool_filter_anomalies(args.get("anomaly_type", "POT_LIFE_EXCEEDED"))
     return {"error": "Tool unknown"}
@@ -491,25 +535,77 @@ def try_llm_agent(msg: str, part_id: str, session_id: str) -> Optional[Dict[str,
 
 
 def smart_conversational_agent(msg: str, part_id: str) -> Dict[str, Any]:
-    wants_stats = "statistik" in msg or "tausende" in msg
+    wants_forward = any(k in msg for k in ["weitere", "noch", "andere", "charge", "betroffen", "forward", "selbe", "gleiche", "problem"])
+    wants_bonding = any(k in msg for k in ["leim", "schale", "anpress", "topfzeit", "spalt", "misch", "reinheit", "einfluss", "einflüsse"])
+    wants_dmp = any(k in msg for k in ["dmp", "prozessfenster", "vorgabe", "haltbarkeit", "expiry"])
+    wants_stats = "statistik" in msg or "tausende" in msg or "5.000" in msg
     wants_over = "über" in msg or "heiß" in msg or "max" in msg
-    wants_under = "unter" in msg or "kalt" in msg or "min" in msg
-    wants_rma = "warum" in msg or "fehler" in msg or "u-" in msg
+    wants_rma = any(k in msg for k in ["warum", "fehler", "prüfe", "pruefe", "u-", "honey"])
     active = part_id
 
     if wants_stats:
         res = tool_get_fleet_summary()
-        return {"reply": f"📊 **DB-Statistik:** {res['total_parts_in_db']} Bauteile gefunden.", "tool_used": "get_fleet_summary", "tool_output": res, "active_part": active}
+        return {"reply": f"📊 **DB-Statistik:** **{res['total_parts_in_db']}** Bauteile in der Datenbank. Aufschlüsselung: `{res.get('anomaly_breakdown', {})}`.", "tool_used": "get_fleet_summary", "tool_output": res, "active_part": active}
+    elif wants_forward and not any(k in msg for k in ["u-1042", "u-1044", "u-1099"]) or "derselben charge" in msg or "weitere" in msg:
+        t = fetch_erp_trace(active)
+        charg = t["charg"]
+        res = tool_trace_forward(charg)
+        parts_list = ", ".join([f"**{p['part_id']}** (`{p['anomaly_type']}`)" for p in res.get("affected_parts", [])[:6]])
+        return {
+            "reply": (
+                f"🔎 **Vorwärts-Tracing für Charge `{charg}`:** "
+                f"Insgesamt **{res['total_parts_in_batch']}** Bauteile in dieser Charge gefunden "
+                f"(**{res['faulty_or_noteworthy_count']}** auffällig/fehlerhaft, **{res['ok_count']}** OK).\n"
+                f"Betroffene Bauteile: {parts_list or 'keine weiteren'}.\n"
+                f"*(Hinweis: Aktuell läuft der lokale Fallback-Agent — für freie KI-Analysen bitte Groq API-Key setzen.)*"
+            ),
+            "tool_used": "trace_forward",
+            "tool_output": res,
+            "active_part": active,
+        }
+    elif wants_bonding:
+        res = tool_analyze_bonding_influences(active)
+        if res["passed"]:
+            note = f" Hinweis: {res['decoy_deviation_note']}" if res.get("decoy_deviation_note") != "none" else ""
+            reply = f"✅ **Schalen-Leim-Analyse `{active}` (Charge `{res['charg']}`):** Alle Ofen- und Leim-Grenzwerte eingehalten!{note}"
+        else:
+            v_str = "; ".join(res["violations"])
+            reply = f"❌ **Schalen-Leim-Analyse `{active}` (Charge `{res['charg']}`):** Verletzungen gefunden: **{v_str}**."
+        return {"reply": reply, "tool_used": "analyze_bonding_influences", "tool_output": res, "active_part": active}
+    elif wants_dmp:
+        res = tool_get_process_window("CH-2610-412")
+        return {
+            "reply": (
+                f"📋 **DMP-Vorgaben `{res['charg']}` ({res['product_name']}):** "
+                f"Ofen **{res['curing_temp_window_c']} °C** (min. **{res['min_hold_time_min']} Min**), "
+                f"Anpressdruck **{res['clamping_pressure_window_bar']} bar**, "
+                f"Klebespalt **{res['layer_thickness_window_mm']} mm**, "
+                f"Topfzeit max. **{res['pot_life_min']} Min**, Haltbarkeit bis **{res['expiry_date']}**."
+            ),
+            "tool_used": "get_process_window",
+            "tool_output": res,
+            "active_part": active,
+        }
     elif wants_over:
         res = tool_filter_anomalies("OVER_TEMP_DMP")
         if res.get("results"): active = res["results"][0]["part_id"]
         return {"reply": f"🔥 **Top Überschreitungen:** Bauteil `{active}` geladen.", "tool_used": "filter_anomalies", "tool_output": res, "active_part": active}
     elif wants_rma:
         res = tool_compare_to_window(active)
-        ok_str = "✅ OK" if res["passed"] else "❌ Fehler"
-        return {"reply": f"🔍 **Prüfung `{active}`:** {ok_str} (Gemessen: {res['min_temp']} °C, Limit: {res['dmp_min']} °C)", "tool_used": "compare_to_window", "tool_output": res, "active_part": active}
+        if res["passed"]:
+            note = f" ({res['decoy_deviation_note']})" if res.get("decoy_deviation_note") != "none" else ""
+            reply = f"✅ **Prüfung `{active}` (Charge `{res['charg']}`):** Alle DMP- & Leim-Grenzwerte eingehalten!{note}"
+        else:
+            v_str = "; ".join(res.get("violations", []))
+            reply = f"❌ **Prüfung `{active}` (Charge `{res['charg']}`):** Fehler erkannt — **{v_str}**."
+        return {"reply": reply, "tool_used": "compare_to_window", "tool_output": res, "active_part": active}
     else:
-        return {"reply": f"Hallo! (Fallback-Agent). Ich prüfe gerade `{active}`.", "tool_used": "none", "tool_output": {}, "active_part": active}
+        return {
+            "reply": f"Ich prüfe aktuell **`{active}`**. Frag mich z. B. nach **weiteren Problemen in derselben Charge**, den **Schalen-Leim-Einflüssen** oder **DMP-Vorgaben** *(für volle KI-Antworten Groq API-Key unter ⚙️ KI konfigurieren eintragen)*.",
+            "tool_used": "none",
+            "tool_output": {},
+            "active_part": active,
+        }
 
 
 # --- 4. FASTAPI ENDPUNKTE ---
@@ -721,6 +817,7 @@ def serve_ui():
                 <div class="chips">
                     <button class="chip" onclick="sendQuick('Prüfe U-1042')">🚨 Ofen-Fehler U-1042</button>
                     <button class="chip" onclick="sendQuick('Analysiere alle Leim- und Schalen-Einflüsse bei U-1044')">🧪 Schalen-Leim U-1044</button>
+                    <button class="chip" onclick="sendQuick('Gibt es noch weitere Fehlerfälle in derselben Charge?')">🔎 Weitere Teile in Charge</button>
                     <button class="chip" onclick="sendQuick('Prüfe Honey-Part U-1099: Liegt ein Kleber- oder Ofenfehler vor?')">🍯 Honey-Part U-1099</button>
                     <button class="chip" onclick="sendQuick('Zeige alle DMP-Vorgaben für Leim und Schalen-Fügen bei CH-2610-412')">📋 DMP-Vorgaben</button>
                     <button class="chip" onclick="sendQuick('Statistik über alle Bauteile und Fehlerarten')">📊 5.000er Statistik</button>
