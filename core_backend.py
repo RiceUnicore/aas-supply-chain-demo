@@ -42,8 +42,8 @@ SESSIONS: Dict[str, Dict[str, Any]] = {}
 SYSTEM_PROMPT = """Du bist der intelligente KI-Qualitäts- und Supply-Chain-Agent der HTW Dresden (Industrie 4.0 Demonstrator).
 Du führst natürliche, freundliche und präzise Gespräche auf Deutsch.
 - Wenn der Nutzer dich begrüßt, Smalltalk hält oder allgemeine Fragen stellt, antworte locker und natürlich (ohne Tool-Aufruf).
-- Wenn der Nutzer Fragen zu Bauteilen (z. B. U-1042 oder Honey-Part U-1099), Klebstoff-Chargen, Prozessfenstern (Temperatur, Haltezeit, Haltbarkeit/ExpiryDate, Aktivierungszeit, UV-Härtung), Fehlern (RMA) oder Statistiken stellt, nutze zwingend deine Tools.
-- Unterscheide strikt zwischen echten DMP-Grenzwertverletzungen (z. B. U-1042: Ofentemperatur unter DMP-Minimum) und harmlosen Decoy-Abweichungen (z. B. Honey-Part U-1099: alle DMP-Grenzwerte eingehalten, nur harmlose Vorwärm-Abweichung -> kein Kleber-/Ofenfehler!).
+- Wenn der Nutzer Fragen zu Bauteilen (z. B. U-1042 Ofen-Grenzfall, U-1044 Schalen-/Leim-Fehler, U-1099 Honey-Part), Klebstoff-Chargen, Prozessfenstern oder Leim-/Schalen-Einflüssen (Anpressdruck, Klebespalt/Schichtdicke, Topfzeit/PotLife, offene Wartezeit, Oberflächenreinheit, Mischverhältnis, Luftfeuchte, Haltbarkeit/ExpiryDate, Ofentemperatur) stellt, nutze zwingend deine Tools.
+- Unterscheide strikt zwischen echten Grenzwertverletzungen (z. B. U-1042: Ofentemperatur unter DMP-Minimum; U-1044: Topfzeit überschritten + zu geringer Anpressdruck beim Schalen-Leimen) und harmlosen Decoy-Abweichungen (z. B. Honey-Part U-1099: alle DMP- und Schalen-Grenzwerte eingehalten, nur +2 Min Vorwärmzeit -> kein Kleber-/Ofenfehler!).
 - Gib niemals JSON-Blöcke aus, fasse Tool-Daten natürlich zusammen und hebe wichtige Werte **fett** hervor."""
 
 
@@ -53,16 +53,32 @@ FALLBACK_TRACE = {
         "part_id": "U-1042", "run_id": "RUN-2026-0088", "charg": "CH-2610-412",
         "htw_oven_min_limit": 160.0, "measured_min_temp": 161.2, "measured_max_temp": 174.5,
         "measured_avg_temp": 169.8, "hold_duration_min": 50, "violation_minutes": 8,
-        "anomaly_type": "UNDER_TEMP_DMP", "oven_energy_kg_co2e": 1.85,
-        "preheating_time_min": 15, "ambient_humidity_pct": 46.0, "decoy_deviation_note": "none",
+        "clamping_pressure_bar": 2.2, "adhesive_layer_thickness_mm": 0.24,
+        "pot_life_elapsed_min": 18, "open_assembly_time_min": 6,
+        "surface_cleanliness_ok": True, "mixing_ratio_deviation_pct": 1.1,
+        "preheating_time_min": 15, "ambient_humidity_pct": 46.0,
+        "anomaly_type": "UNDER_TEMP_DMP", "decoy_deviation_note": "none",
+    },
+    "U-1044": {
+        "part_id": "U-1044", "run_id": "RUN-2026-0091", "charg": "CH-2610-412",
+        "htw_oven_min_limit": 160.0, "measured_min_temp": 171.5, "measured_max_temp": 178.2,
+        "measured_avg_temp": 175.0, "hold_duration_min": 50, "violation_minutes": 0,
+        "clamping_pressure_bar": 1.1, "adhesive_layer_thickness_mm": 0.44,
+        "pot_life_elapsed_min": 38, "open_assembly_time_min": 13,
+        "surface_cleanliness_ok": True, "mixing_ratio_deviation_pct": 1.4,
+        "preheating_time_min": 15, "ambient_humidity_pct": 48.0,
+        "anomaly_type": "POT_LIFE_AND_CLAMPING_FAULT", "decoy_deviation_note": "none",
     },
     "U-1099": {
         "part_id": "U-1099", "run_id": "RUN-2026-0099", "charg": "CH-2610-412",
         "htw_oven_min_limit": 160.0, "measured_min_temp": 166.4, "measured_max_temp": 183.8,
         "measured_avg_temp": 175.1, "hold_duration_min": 48, "violation_minutes": 0,
-        "anomaly_type": "DECOY_HARMLESS_PREHEAT", "oven_energy_kg_co2e": 1.82,
+        "clamping_pressure_bar": 2.1, "adhesive_layer_thickness_mm": 0.23,
+        "pot_life_elapsed_min": 19, "open_assembly_time_min": 6,
+        "surface_cleanliness_ok": True, "mixing_ratio_deviation_pct": 1.2,
         "preheating_time_min": 17, "ambient_humidity_pct": 52.0,
-        "decoy_deviation_note": "Harmlose Decoy-Abweichung: Vorwaermzeit 17 Min statt 15 Min (+2 Min) und Luftfeuchte 52% (<55% Limit). Alle DMP-Aushaertegrenzen voll eingehalten.",
+        "anomaly_type": "DECOY_HARMLESS_PREHEAT",
+        "decoy_deviation_note": "Harmlose Decoy-Abweichung: Vorwaermzeit 17 Min statt 15 Min (+2 Min) und Luftfeuchte 52% (<55% Limit). Alle Ofen- und Schalen-Leim-Grenzwerte voll eingehalten.",
     },
 }
 FALLBACK_DMP_AAS = build_kleber_dmp_aas()
@@ -123,10 +139,8 @@ def _walk_submodel_elements(elements: list, ext: Dict[str, Any]) -> None:
             _walk_submodel_elements(el["statements"], ext)
             continue
         if mtype == "Range" and k == "CuringTemperatureRange_C":
-            if el.get("min") is not None:
-                ext["min_temp"] = float(el["min"])
-            if el.get("max") is not None:
-                ext["max_temp"] = float(el["max"])
+            if el.get("min") is not None: ext["min_temp"] = float(el["min"])
+            if el.get("max") is not None: ext["max_temp"] = float(el["max"])
             continue
 
         if k == "ManufacturerName":
@@ -147,6 +161,8 @@ def _walk_submodel_elements(elements: list, ext: Dict[str, Any]) -> None:
             ext["min_hold_min"] = int(float(v))
         elif k == "ExpiryDate" and v is not None:
             ext["expiry_date"] = str(v)
+        elif k == "OpenedShelfLife_Hours" and v is not None:
+            ext["opened_shelf_life_hours"] = int(float(v))
         elif k == "ActivationTime_Min" and v is not None:
             ext["activation_time_min"] = int(float(v))
         elif k == "PreheatingTemp_C" and v is not None:
@@ -159,8 +175,20 @@ def _walk_submodel_elements(elements: list, ext: Dict[str, Any]) -> None:
             ext["max_humidity_pct"] = float(v)
         elif k == "PotLife_Min" and v is not None:
             ext["pot_life_min"] = int(float(v))
-        elif k in ("PCF_CradleToGate_kgCO2e", "PcfCO2eq") and v is not None:
-            ext["pcf_kg_co2e"] = float(v)
+        elif k == "MixingTolerance_Pct" and v is not None:
+            ext["mixing_tolerance_pct"] = float(v)
+        elif k == "MinClampingPressure_bar" and v is not None:
+            ext["min_clamping_pressure_bar"] = float(v)
+        elif k == "MaxClampingPressure_bar" and v is not None:
+            ext["max_clamping_pressure_bar"] = float(v)
+        elif k == "MinLayerThickness_mm" and v is not None:
+            ext["min_layer_thickness_mm"] = float(v)
+        elif k == "MaxLayerThickness_mm" and v is not None:
+            ext["max_layer_thickness_mm"] = float(v)
+        elif k == "OpenAssemblyTimeMax_Min" and v is not None:
+            ext["open_assembly_time_max_min"] = int(float(v))
+        elif k == "RequiredSurfaceTreatment" and v is not None:
+            ext["required_surface_treatment"] = str(v)
 
 def parse_dmp_submodels(dmp_aas: Dict[str, Any]) -> Dict[str, Any]:
     ext = {
@@ -172,24 +200,60 @@ def parse_dmp_submodels(dmp_aas: Dict[str, Any]) -> Dict[str, Any]:
         "max_temp": 185.0,
         "min_hold_min": 45,
         "expiry_date": "2027-04-12",
+        "opened_shelf_life_hours": 72,
         "activation_time_min": 15,
         "preheating_temp_c": 40.0,
         "uv_curing_required": False,
         "uv_exposure_time_s": 0,
         "max_humidity_pct": 55.0,
         "pot_life_min": 30,
-        "pcf_kg_co2e": 4.2,
+        "mixing_tolerance_pct": 3.0,
+        "min_clamping_pressure_bar": 1.5,
+        "max_clamping_pressure_bar": 3.0,
+        "min_layer_thickness_mm": 0.15,
+        "max_layer_thickness_mm": 0.35,
+        "open_assembly_time_max_min": 10,
+        "required_surface_treatment": "Plasma-Reinigung & Isopropanol-Entfettung",
     }
     for sm in dmp_aas.get("submodels", []):
         _walk_submodel_elements(sm.get("submodelElements", []), ext)
     ext["sha256_hash"] = compute_sha256(dmp_aas)
     return ext
 
+def evaluate_part_violations(trace: Dict[str, Any], dmp: Dict[str, Any]) -> list:
+    violations = []
+    if trace["measured_min_temp"] < dmp["min_temp"]:
+        violations.append(f"Ofentemperatur zu niedrig ({trace['measured_min_temp']} °C < {dmp['min_temp']} °C)")
+    if trace["measured_max_temp"] > dmp["max_temp"]:
+        violations.append(f"Ofentemperatur zu hoch ({trace['measured_max_temp']} °C > {dmp['max_temp']} °C)")
+    p = trace.get("clamping_pressure_bar", 2.2)
+    if p < dmp["min_clamping_pressure_bar"] or p > dmp["max_clamping_pressure_bar"]:
+        violations.append(f"Schalen-Anpressdruck ausserhalb Fenster ({p} bar, Soll {dmp['min_clamping_pressure_bar']}-{dmp['max_clamping_pressure_bar']} bar)")
+    th = trace.get("adhesive_layer_thickness_mm", 0.24)
+    if th < dmp["min_layer_thickness_mm"] or th > dmp["max_layer_thickness_mm"]:
+        violations.append(f"Klebespalt/Schichtdicke ausserhalb Fenster ({th} mm, Soll {dmp['min_layer_thickness_mm']}-{dmp['max_layer_thickness_mm']} mm)")
+    pl = trace.get("pot_life_elapsed_min", 18)
+    if pl > dmp["pot_life_min"]:
+        violations.append(f"Leim-Topfzeit ueberschritten ({pl} Min > {dmp['pot_life_min']} Min)")
+    oa = trace.get("open_assembly_time_min", 6)
+    if oa > dmp["open_assembly_time_max_min"]:
+        violations.append(f"Offene Wartezeit beim Schalenfuegen ueberschritten ({oa} Min > {dmp['open_assembly_time_max_min']} Min)")
+    if not trace.get("surface_cleanliness_ok", True):
+        violations.append(f"Schalenoberflaeche nicht sauber ({dmp['required_surface_treatment']} fehlgeschlagen)")
+    mx = abs(trace.get("mixing_ratio_deviation_pct", 1.1))
+    if mx > dmp["mixing_tolerance_pct"]:
+        violations.append(f"Mischverhaeltnis Harz:Haerter abgewichen ({mx} % > {dmp['mixing_tolerance_pct']} %)")
+    hum = trace.get("ambient_humidity_pct", 46.0)
+    if hum > dmp["max_humidity_pct"]:
+        violations.append(f"Luftfeuchte beim Leimen zu hoch ({hum} % > {dmp['max_humidity_pct']} %)")
+    return violations
+
 def build_dpp_aas(part_id: str) -> Dict[str, Any]:
     trace = fetch_erp_trace(part_id)
     dmp_aas = fetch_tud_dmp_aas(trace["charg"])
     dmp = parse_dmp_submodels(dmp_aas)
-    ok = (trace["measured_min_temp"] >= dmp["min_temp"] and trace["measured_max_temp"] <= dmp["max_temp"])
+    violations = evaluate_part_violations(trace, dmp)
+    ok = len(violations) == 0
     dpp_env = build_sensor_dpp_aas(
         part_id=trace["part_id"],
         charg=trace["charg"],
@@ -199,16 +263,20 @@ def build_dpp_aas(part_id: str) -> Dict[str, Any]:
         measured_max_temp=trace["measured_max_temp"],
         measured_avg_temp=trace.get("measured_avg_temp", round((trace["measured_min_temp"] + trace["measured_max_temp"]) / 2.0, 1)),
         hold_duration_min=trace.get("hold_duration_min", 50),
-        violation_minutes=trace.get("violation_minutes", 0 if ok else 8),
+        violation_minutes=trace.get("violation_minutes", 0 if trace["measured_min_temp"] >= dmp["min_temp"] else 8),
         htw_oven_min_limit=trace.get("htw_oven_min_limit", 160.0),
         dmp_min_temp=dmp["min_temp"],
         dmp_max_temp=dmp["max_temp"],
         anomaly_type=trace.get("anomaly_type", "UNKNOWN"),
-        dmp_pcf_kg_co2e=dmp["pcf_kg_co2e"],
-        oven_energy_kg_co2e=trace["oven_energy_kg_co2e"],
         dmp_snapshot_sha256=dmp["sha256_hash"],
         preheating_time_min=trace.get("preheating_time_min", 15),
         ambient_humidity_pct=trace.get("ambient_humidity_pct", 46.0),
+        clamping_pressure_bar=trace.get("clamping_pressure_bar", 2.2),
+        adhesive_layer_thickness_mm=trace.get("adhesive_layer_thickness_mm", 0.24),
+        pot_life_elapsed_min=trace.get("pot_life_elapsed_min", 18),
+        open_assembly_time_min=trace.get("open_assembly_time_min", 6),
+        surface_cleanliness_ok=trace.get("surface_cleanliness_ok", True),
+        mixing_ratio_deviation_pct=trace.get("mixing_ratio_deviation_pct", 1.1),
         decoy_deviation_note=trace.get("decoy_deviation_note", "none"),
     )
     return {
@@ -218,8 +286,10 @@ def build_dpp_aas(part_id: str) -> Dict[str, Any]:
             "anomalyType": trace.get("anomaly_type", "UNKNOWN"),
             "measuredRangeC": f"{trace['measured_min_temp']} - {trace['measured_max_temp']} °C",
             "allowedWindowC": f"{dmp['min_temp']} - {dmp['max_temp']} °C",
+            "clampingPressureBar": trace.get("clamping_pressure_bar", 2.2),
+            "potLifeElapsedMin": trace.get("pot_life_elapsed_min", 18),
             "dmpCompliant": ok,
-            "totalPcfKgCo2e": round(dmp["pcf_kg_co2e"] + trace["oven_energy_kg_co2e"], 2),
+            "violations": violations,
         },
         "assetAdministrationShells": dpp_env["assetAdministrationShells"],
         "submodels": dpp_env["submodels"],
@@ -230,7 +300,7 @@ def build_dpp_aas(part_id: str) -> Dict[str, Any]:
 def tool_get_fleet_summary() -> Dict[str, Any]:
     with httpx.Client(timeout=4.0) as c: return c.get(f"{MOCK_DB_BASE_URL}/erp/stats/summary").json()
 
-def tool_filter_anomalies(anomaly_type: str = "OVER_TEMP_DMP", limit: int = 5) -> Dict[str, Any]:
+def tool_filter_anomalies(anomaly_type: str = "POT_LIFE_EXCEEDED", limit: int = 5) -> Dict[str, Any]:
     with httpx.Client(timeout=4.0) as c: return c.get(f"{MOCK_DB_BASE_URL}/erp/runs/filter", params={"anomaly_type": anomaly_type, "limit": limit}).json()
 
 def tool_get_process_window(charg: str = "CH-2610-412") -> Dict[str, Any]:
@@ -239,16 +309,20 @@ def tool_get_process_window(charg: str = "CH-2610-412") -> Dict[str, Any]:
         "tool": "get_process_window",
         "charg": d["charg"],
         "product_name": d["product_name"],
-        "min_curing_temp_c": d["min_temp"],
-        "max_curing_temp_c": d["max_temp"],
+        "curing_temp_window_c": f"{d['min_temp']} - {d['max_temp']}",
         "min_hold_time_min": d["min_hold_min"],
         "expiry_date": d["expiry_date"],
+        "opened_shelf_life_hours": d["opened_shelf_life_hours"],
         "activation_time_min": d["activation_time_min"],
         "preheating_temp_c": d["preheating_temp_c"],
         "uv_curing_required": d["uv_curing_required"],
-        "uv_exposure_time_s": d["uv_exposure_time_s"],
         "max_humidity_pct": d["max_humidity_pct"],
         "pot_life_min": d["pot_life_min"],
+        "mixing_tolerance_pct": d["mixing_tolerance_pct"],
+        "clamping_pressure_window_bar": f"{d['min_clamping_pressure_bar']} - {d['max_clamping_pressure_bar']}",
+        "layer_thickness_window_mm": f"{d['min_layer_thickness_mm']} - {d['max_layer_thickness_mm']}",
+        "open_assembly_time_max_min": d["open_assembly_time_max_min"],
+        "required_surface_treatment": d["required_surface_treatment"],
     }
 
 def tool_get_dpp(part_id: str) -> Dict[str, Any]:
@@ -257,7 +331,7 @@ def tool_get_dpp(part_id: str) -> Dict[str, Any]:
 def tool_compare_to_window(part_id: str) -> Dict[str, Any]:
     t = fetch_erp_trace(part_id)
     d = parse_dmp_submodels(fetch_tud_dmp_aas(t["charg"]))
-    passed = (t["measured_min_temp"] >= d["min_temp"] and t["measured_max_temp"] <= d["max_temp"])
+    violations = evaluate_part_violations(t, d)
     return {
         "tool": "compare_to_window",
         "part_id": t["part_id"],
@@ -267,14 +341,41 @@ def tool_compare_to_window(part_id: str) -> Dict[str, Any]:
         "max_temp": t["measured_max_temp"],
         "dmp_min": d["min_temp"],
         "dmp_max": d["max_temp"],
+        "clamping_pressure_bar": t.get("clamping_pressure_bar", 2.2),
+        "adhesive_layer_thickness_mm": t.get("adhesive_layer_thickness_mm", 0.24),
+        "pot_life_elapsed_min": t.get("pot_life_elapsed_min", 18),
+        "open_assembly_time_min": t.get("open_assembly_time_min", 6),
+        "surface_cleanliness_ok": t.get("surface_cleanliness_ok", True),
+        "mixing_ratio_deviation_pct": t.get("mixing_ratio_deviation_pct", 1.1),
         "preheating_time_min": t.get("preheating_time_min", 15),
-        "dmp_activation_time_min": d["activation_time_min"],
         "ambient_humidity_pct": t.get("ambient_humidity_pct", 46.0),
-        "dmp_max_humidity_pct": d["max_humidity_pct"],
-        "dmp_expiry_date": d["expiry_date"],
-        "uv_curing_required": d["uv_curing_required"],
         "decoy_deviation_note": t.get("decoy_deviation_note", "none"),
-        "passed": passed,
+        "violations": violations,
+        "passed": len(violations) == 0,
+    }
+
+def tool_analyze_bonding_influences(part_id: str) -> Dict[str, Any]:
+    """Detaillierte Analyse aller Einfluesse beim Leimen der Gehaeuseschalen und dem Leim gegen DMP-Sollwerte."""
+    t = fetch_erp_trace(part_id)
+    d = parse_dmp_submodels(fetch_tud_dmp_aas(t["charg"]))
+    violations = evaluate_part_violations(t, d)
+    return {
+        "tool": "analyze_bonding_influences",
+        "part_id": t["part_id"],
+        "charg": t["charg"],
+        "bonding_checks": {
+            "clamping_pressure_bar": {"measured": t.get("clamping_pressure_bar", 2.2), "allowed": f"{d['min_clamping_pressure_bar']}-{d['max_clamping_pressure_bar']} bar"},
+            "adhesive_layer_thickness_mm": {"measured": t.get("adhesive_layer_thickness_mm", 0.24), "allowed": f"{d['min_layer_thickness_mm']}-{d['max_layer_thickness_mm']} mm"},
+            "pot_life_elapsed_min": {"measured": t.get("pot_life_elapsed_min", 18), "max_allowed": f"{d['pot_life_min']} min"},
+            "open_assembly_time_min": {"measured": t.get("open_assembly_time_min", 6), "max_allowed": f"{d['open_assembly_time_max_min']} min"},
+            "surface_cleanliness_ok": {"measured": t.get("surface_cleanliness_ok", True), "required": d["required_surface_treatment"]},
+            "mixing_ratio_deviation_pct": {"measured": t.get("mixing_ratio_deviation_pct", 1.1), "max_allowed": f"{d['mixing_tolerance_pct']} %"},
+            "ambient_humidity_pct": {"measured": t.get("ambient_humidity_pct", 46.0), "max_allowed": f"{d['max_humidity_pct']} %"},
+            "curing_temp_c": {"measured": f"{t['measured_min_temp']}-{t['measured_max_temp']} °C", "allowed": f"{d['min_temp']}-{d['max_temp']} °C"},
+        },
+        "violations": violations,
+        "decoy_deviation_note": t.get("decoy_deviation_note", "none"),
+        "passed": len(violations) == 0,
     }
 
 def tool_trace_backward(part_id: str) -> Dict[str, Any]:
@@ -282,62 +383,57 @@ def tool_trace_backward(part_id: str) -> Dict[str, Any]:
     d = parse_dmp_submodels(fetch_tud_dmp_aas(t["charg"]))
     return {"tool": "trace_backward", "part_id": t["part_id"], "charg": t["charg"], "matnr": d["matnr"], "supplier": d["manufacturer"], "expiry_date": d["expiry_date"], "hash": d["sha256_hash"][:16]}
 
-def tool_get_carbon_footprint(part_id: str) -> Dict[str, Any]:
-    t = fetch_erp_trace(part_id)
-    d = parse_dmp_submodels(fetch_tud_dmp_aas(t["charg"]))
-    return {"tool": "get_carbon_footprint", "part_id": t["part_id"], "pcf_total": round(d["pcf_kg_co2e"] + t["oven_energy_kg_co2e"], 2)}
-
 
 if mcp_server is not None:
     @mcp_server.tool(name="get_dpp", description="Liefert den IDTA-konformen Sensor-DPP inkl. BoM-Zuordnung fuer ein Bauteil.")
     def mcp_get_dpp(part_id: str) -> Dict[str, Any]:
         return tool_get_dpp(part_id)
 
-    @mcp_server.tool(name="get_process_window", description="Liest das DMP-Prozessfenster (Temp, Haltezeit, ExpiryDate, ActivationTime, UV) fuer eine Klebstoff-Charge.")
+    @mcp_server.tool(name="get_process_window", description="Liest alle DMP-Vorgaben (Ofen, Leim-Topfzeit, Anpressdruck, Klebespalt, Oberflaechenreinheit, Haltbarkeit) fuer eine Klebstoff-Charge.")
     def mcp_get_process_window(charg: str = "CH-2610-412") -> Dict[str, Any]:
         return tool_get_process_window(charg)
 
-    @mcp_server.tool(name="compare_to_window", description="Prueft ein Bauteil gegen das DMP-Prozessfenster (inkl. Erkennung harmloser Decoy-Abweichungen).")
+    @mcp_server.tool(name="compare_to_window", description="Prueft ein Bauteil gegen alle DMP- und Schalen-Leim-Grenzwerte (inkl. Decoy-Erkennung).")
     def mcp_compare_to_window(part_id: str) -> Dict[str, Any]:
         return tool_compare_to_window(part_id)
 
-    @mcp_server.tool(name="trace_backward", description="Verfolgt die Herkunft eines Bauteils (Charge, MATNR, Lieferant, DMP-Hash).")
+    @mcp_server.tool(name="analyze_bonding_influences", description="Analysiert gezielt alle Einfluesse beim Leimen der Schalen und dem Leim (Anpressdruck, Klebespalt, Topfzeit, offene Zeit, Mischverhaeltnis, Oberflaechenreinheit).")
+    def mcp_analyze_bonding_influences(part_id: str) -> Dict[str, Any]:
+        return tool_analyze_bonding_influences(part_id)
+
+    @mcp_server.tool(name="trace_backward", description="Verfolgt die Herkunft eines Bauteils (Charge, MATNR, Lieferant, Haltbarkeit, DMP-Hash).")
     def mcp_trace_backward(part_id: str) -> Dict[str, Any]:
         return tool_trace_backward(part_id)
 
-    @mcp_server.tool(name="get_carbon_footprint", description="Berechnet den gesamten CO2-Fussabdruck (Kleber + Ofenenergie).")
-    def mcp_get_carbon_footprint(part_id: str) -> Dict[str, Any]:
-        return tool_get_carbon_footprint(part_id)
-
-    @mcp_server.tool(name="get_fleet_summary", description="Aggregierte DB-Statistik ueber alle produzierten Bauteile.")
+    @mcp_server.tool(name="get_fleet_summary", description="Aggregierte DB-Statistik ueber alle 5.000 Bauteile inkl. Aufschluesselung nach Leim- & Ofen-Anomalien.")
     def mcp_get_fleet_summary() -> Dict[str, Any]:
         return tool_get_fleet_summary()
 
-    @mcp_server.tool(name="filter_anomalies", description="Filtert Bauteile nach Anomalietyp.")
-    def mcp_filter_anomalies(anomaly_type: str = "OVER_TEMP_DMP", limit: int = 5) -> Dict[str, Any]:
+    @mcp_server.tool(name="filter_anomalies", description="Filtert Bauteile nach Anomalietyp (Ofen- und Schalen-Leim-Fehler).")
+    def mcp_filter_anomalies(anomaly_type: str = "POT_LIFE_EXCEEDED", limit: int = 5) -> Dict[str, Any]:
         return tool_filter_anomalies(anomaly_type, limit)
 
 
 # --- 3. KI-AGENT ROUTING ---
 AGENT_TOOLS_SCHEMA = [
-    {"type": "function", "function": {"name": "compare_to_window", "description": "Prüft ein Bauteil gegen das DMP-Prozessfenster (Temperatur, Vorwärm-/Aktivierungszeit, Luftfeuchte, Haltbarkeit, Decoy-Check).", "parameters": {"type": "object", "properties": {"part_id": {"type": "string"}}, "required": ["part_id"]}}},
-    {"type": "function", "function": {"name": "get_process_window", "description": "Liest alle DMP-Vorgaben einer Klebstoff-Charge (Temperaturfenster, Haltezeit, ExpiryDate, ActivationTime_Min, UVCuringRequired).", "parameters": {"type": "object", "properties": {"charg": {"type": "string"}}, "required": ["charg"]}}},
+    {"type": "function", "function": {"name": "compare_to_window", "description": "Prüft ein Bauteil gegen alle DMP- und Schalen-Leim-Grenzwerte (Ofentemperatur, Anpressdruck, Klebespalt, Topfzeit, Mischverhältnis, Oberflächenreinheit, Decoy-Check).", "parameters": {"type": "object", "properties": {"part_id": {"type": "string"}}, "required": ["part_id"]}}},
+    {"type": "function", "function": {"name": "analyze_bonding_influences", "description": "Detaillierte Prüfung aller Einflüsse beim Leimen der Gehäuseschalen und dem Leim (Anpressdruck, Klebespalt, Topfzeit, offene Wartezeit, Oberflächenreinheit, Mischverhältnis, Luftfeuchte).", "parameters": {"type": "object", "properties": {"part_id": {"type": "string"}}, "required": ["part_id"]}}},
+    {"type": "function", "function": {"name": "get_process_window", "description": "Liest alle DMP-Vorgaben einer Klebstoff-Charge (Ofenfenster, Haltbarkeit, Topfzeit, Anpressdruck, Klebespalt, Oberflächenbehandlung).", "parameters": {"type": "object", "properties": {"charg": {"type": "string"}}, "required": ["charg"]}}},
     {"type": "function", "function": {"name": "get_dpp", "description": "Lädt den vollständigen IDTA-konformen Sensor-DPP inkl. BoM-Zuordnung (HierarchicalStructures).", "parameters": {"type": "object", "properties": {"part_id": {"type": "string"}}, "required": ["part_id"]}}},
-    {"type": "function", "function": {"name": "trace_backward", "description": "Verfolgt Herkunft eines Bauteils (Charge, Lieferant, MATNR, DMP-Hash).", "parameters": {"type": "object", "properties": {"part_id": {"type": "string"}}, "required": ["part_id"]}}},
-    {"type": "function", "function": {"name": "get_carbon_footprint", "description": "Berechnet den CO2-Fußabdruck.", "parameters": {"type": "object", "properties": {"part_id": {"type": "string"}}, "required": ["part_id"]}}},
-    {"type": "function", "function": {"name": "get_fleet_summary", "description": "Aggregierte DB-Statistik über 5.000 Bauteile.", "parameters": {"type": "object", "properties": {}}}},
-    {"type": "function", "function": {"name": "filter_anomalies", "description": "Filtert Bauteile nach Anomalietyp (z. B. OVER_TEMP_DMP, UNDER_TEMP_DMP, DECOY_HARMLESS_PREHEAT).", "parameters": {"type": "object", "properties": {"anomaly_type": {"type": "string", "enum": ["OVER_TEMP_DMP", "UNDER_TEMP_DMP", "DECOY_HARMLESS_PREHEAT"]}}, "required": ["anomaly_type"]}}}
+    {"type": "function", "function": {"name": "trace_backward", "description": "Verfolgt Herkunft eines Bauteils (Charge, Lieferant, MATNR, Haltbarkeit, DMP-Hash).", "parameters": {"type": "object", "properties": {"part_id": {"type": "string"}}, "required": ["part_id"]}}},
+    {"type": "function", "function": {"name": "get_fleet_summary", "description": "Aggregierte DB-Statistik über alle 5.000 Bauteile inkl. Verteilung der Leim- und Ofen-Fehler.", "parameters": {"type": "object", "properties": {}}}},
+    {"type": "function", "function": {"name": "filter_anomalies", "description": "Filtert Bauteile nach Anomalietyp (Ofen- oder Schalen-Leim-Fehler).", "parameters": {"type": "object", "properties": {"anomaly_type": {"type": "string", "enum": ["UNDER_TEMP_DMP", "OVER_TEMP_DMP", "LOW_CLAMPING_PRESSURE", "POT_LIFE_EXCEEDED", "SURFACE_CONTAMINATION", "MIXING_RATIO_ERROR", "POT_LIFE_AND_CLAMPING_FAULT", "DECOY_HARMLESS_PREHEAT"]}}, "required": ["anomaly_type"]}}}
 ]
 
 def execute_mcp_tool(name: str, args: dict, default_part: str):
     pid = args.get("part_id", default_part).upper()
     if name == "compare_to_window": return tool_compare_to_window(pid)
+    elif name == "analyze_bonding_influences": return tool_analyze_bonding_influences(pid)
     elif name == "get_process_window": return tool_get_process_window(args.get("charg", "CH-2610-412"))
     elif name == "get_dpp": return tool_get_dpp(pid)
     elif name == "trace_backward": return tool_trace_backward(pid)
-    elif name == "get_carbon_footprint": return tool_get_carbon_footprint(pid)
     elif name == "get_fleet_summary": return tool_get_fleet_summary()
-    elif name == "filter_anomalies": return tool_filter_anomalies(args.get("anomaly_type", "OVER_TEMP_DMP"))
+    elif name == "filter_anomalies": return tool_filter_anomalies(args.get("anomaly_type", "POT_LIFE_EXCEEDED"))
     return {"error": "Tool unknown"}
 
 
@@ -623,11 +719,11 @@ def serve_ui():
             
             <div class="controls">
                 <div class="chips">
-                    <button class="chip" onclick="sendQuick('Prüfe U-1042')">🚨 Prüfe U-1042</button>
+                    <button class="chip" onclick="sendQuick('Prüfe U-1042')">🚨 Ofen-Fehler U-1042</button>
+                    <button class="chip" onclick="sendQuick('Analysiere alle Leim- und Schalen-Einflüsse bei U-1044')">🧪 Schalen-Leim U-1044</button>
                     <button class="chip" onclick="sendQuick('Prüfe Honey-Part U-1099: Liegt ein Kleber- oder Ofenfehler vor?')">🍯 Honey-Part U-1099</button>
-                    <button class="chip" onclick="sendQuick('Zeige das DMP Prozessfenster inkl. Haltbarkeit und UV für CH-2610-412')">🧪 DMP-Prozessfenster</button>
-                    <button class="chip" onclick="sendQuick('Statistik über alle Bauteile')">📊 5.000er Statistik</button>
-                    <button class="chip" onclick="sendQuick('Zeige CO2 für dieses Bauteil')">🌱 CO2 prüfen</button>
+                    <button class="chip" onclick="sendQuick('Zeige alle DMP-Vorgaben für Leim und Schalen-Fügen bei CH-2610-412')">📋 DMP-Vorgaben</button>
+                    <button class="chip" onclick="sendQuick('Statistik über alle Bauteile und Fehlerarten')">📊 5.000er Statistik</button>
                 </div>
                 <div class="input-row">
                     <input type="text" id="inp" class="chat-input" placeholder="Nachricht an den Agenten..." onkeydown="if(event.key==='Enter') sendMsg()">

@@ -4,19 +4,20 @@ IDTA-konforme AAS V3.0 Builder für:
 - Sensor DPP (Digital Product Passport, HTW Dresden)
 - Zuordnung Sensor DPP <-> Kleber DMP über IDTA 02011-1-1 (Hierarchical Structures enabling BoM)
 
+Fokus: Traceability & produktionsrelevante Einflüsse beim Leimen der Gehäuseschalen und dem Leim
+(ohne CO2/CarbonFootprint).
+
 Verwendete IDTA Submodel Templates (SMT):
 - IDTA 02006-3-0 : Digital Nameplate for Industrial Equipment
   semanticId: https://admin-shell.io/idta/nameplate/3/0/Nameplate
 - IDTA 02003-1-2 / 2-0 : Generic Frame for Technical Data for Industrial Equipment
   semanticId: https://admin-shell.io/ZVEI/TechnicalData/Submodel/1/2
   supplementalSemanticId: 0173-1#01-AHX837#002
-- IDTA 02023-1-0 : Carbon Footprint
-  semanticId: https://admin-shell.io/idta/CarbonFootprint/CarbonFootprint/1/0
 - IDTA 02011-1-1 : Hierarchical Structures enabling Bills of Material (BoM)
   semanticId: https://admin-shell.io/idta/HierarchicalStructures/1/1/Submodel
-- Custom Domain Submodels (gemäß docs/tech-stack.md Abschnitt 7):
+- Custom Domain Submodels:
   - Traceability (DMP)
-  - ProductionProcess (DPP)
+  - ProductionProcess (DPP inkl. Schalen-Füge- & Leim-Einflüsse)
 """
 
 import hashlib
@@ -29,9 +30,6 @@ from typing import Any, Dict, List, Optional
 SEM_NAMEPLATE_3_0 = "https://admin-shell.io/idta/nameplate/3/0/Nameplate"
 SEM_TECHNICAL_DATA_1_2 = "https://admin-shell.io/ZVEI/TechnicalData/Submodel/1/2"
 SEM_TECHNICAL_DATA_2_0 = "0173-1#01-AHX837#002"
-SEM_CARBON_FOOTPRINT_1_0 = "https://admin-shell.io/idta/CarbonFootprint/CarbonFootprint/1/0"
-SEM_PCF_LIST_1_0 = "https://admin-shell.io/idta/CarbonFootprint/ProductCarbonFootprints/1/0"
-SEM_PCF_ITEM_1_0 = "https://admin-shell.io/idta/CarbonFootprint/ProductCarbonFootprint/1/0"
 SEM_HIERARCHICAL_1_1 = "https://admin-shell.io/idta/HierarchicalStructures/1/1/Submodel"
 SEM_ARCHETYPE = "https://admin-shell.io/idta/HierarchicalStructures/ArcheType/1/0"
 SEM_ENTRY_NODE = "https://admin-shell.io/idta/HierarchicalStructures/EntryNode/1/0"
@@ -43,6 +41,7 @@ SEM_BULK_COUNT = "https://admin-shell.io/idta/HierarchicalStructures/BulkCount/1
 SEM_TRACEABILITY = "https://htw-dresden.de/aas/submodel/Traceability/1/0"
 SEM_PRODUCTION_PROCESS = "https://htw-dresden.de/aas/submodel/ProductionProcess/1/0"
 SEM_PROCESSING_WINDOW = "https://tud-dresden.de/aas/TechnicalData/ProcessingWindow/1/0"
+SEM_SHELL_BONDING_REQ = "https://tud-dresden.de/aas/TechnicalData/ShellBondingRequirements/1/0"
 
 
 def sanitize_id_short(raw: str) -> str:
@@ -147,28 +146,6 @@ def smc(
     return el
 
 
-def sml(
-    id_short: str,
-    type_value_list_element: str,
-    elements: List[Dict[str, Any]],
-    semantic_id: Optional[str] = None,
-    value_type_list_element: Optional[str] = None,
-    order_relevant: bool = False,
-) -> Dict[str, Any]:
-    el: Dict[str, Any] = {
-        "modelType": "SubmodelElementList",
-        "idShort": id_short,
-        "orderRelevant": order_relevant,
-        "typeValueListElement": type_value_list_element,
-        "value": elements,
-    }
-    if value_type_list_element:
-        el["valueTypeListElement"] = value_type_list_element
-    if semantic_id:
-        el["semanticId"] = ext_ref(semantic_id)
-    return el
-
-
 def compute_sha256(data: Dict[str, Any]) -> str:
     return hashlib.sha256(json.dumps(data, sort_keys=True).encode("utf-8")).hexdigest()
 
@@ -181,17 +158,15 @@ def build_kleber_dmp_aas(
     min_temp_c: float = 165.0,
     max_temp_c: float = 185.0,
     min_hold_min: int = 45,
-    pcf_kg_co2e: float = 4.2,
     date_of_manufacture: str = "2026-10-12",
 ) -> Dict[str, Any]:
-    """Erzeugt eine IDTA-konforme AAS V3.0 Environment für den Klebstoff-DMP."""
+    """Erzeugt eine IDTA-konforme AAS V3.0 Environment für den Klebstoff-DMP inkl. Leim- & Schalen-Fügevorgaben."""
     charg_clean = sanitize_id_short(charg)
     aas_id = f"urn:tud-dresden:aas:dmp:{charg}"
     asset_id = f"urn:tud-dresden:asset:adhesive-lot:{charg}"
 
     sm_nameplate_id = f"urn:tud-dresden:sm:dmp:{charg}:nameplate"
     sm_techdata_id = f"urn:tud-dresden:sm:dmp:{charg}:technical-data"
-    sm_pcf_id = f"urn:tud-dresden:sm:dmp:{charg}:carbon-footprint"
     sm_trace_id = f"urn:tud-dresden:sm:dmp:{charg}:traceability"
 
     sm_nameplate = {
@@ -319,6 +294,7 @@ def build_kleber_dmp_aas(
                             prop("MaxCuringTemp_C", max_temp_c, "xs:double", "https://tud-dresden.de/aas/prop/MaxCuringTemp_C"),
                             prop("MinHoldTime_Min", min_hold_min, "xs:integer", "https://tud-dresden.de/aas/prop/MinHoldTime_Min"),
                             prop("ExpiryDate", "2027-04-12", "xs:date", "https://tud-dresden.de/aas/prop/ExpiryDate"),
+                            prop("OpenedShelfLife_Hours", 72, "xs:integer", "https://tud-dresden.de/aas/prop/OpenedShelfLife_Hours"),
                             prop("ActivationTime_Min", 15, "xs:integer", "https://tud-dresden.de/aas/prop/ActivationTime_Min"),
                             prop("PreheatingTemp_C", 40.0, "xs:double", "https://tud-dresden.de/aas/prop/PreheatingTemp_C"),
                             prop("UVCuringRequired", False, "xs:boolean", "https://tud-dresden.de/aas/prop/UVCuringRequired"),
@@ -327,52 +303,29 @@ def build_kleber_dmp_aas(
                             prop("StorageHumidityMax_Pct", 60.0, "xs:double", "https://tud-dresden.de/aas/prop/StorageHumidityMax_Pct"),
                             prop("PotLife_Min", 30, "xs:integer", "https://tud-dresden.de/aas/prop/PotLife_Min"),
                             rng("StorageTemperatureRange_C", 5.0, 25.0, "xs:double", "https://tud-dresden.de/aas/prop/StorageTemperatureRange_C"),
-                            prop("Viscosity_mPas", 4500.0, "xs:double", "0173-1#02-AAI660#003"),
+                            rng("ViscosityRange_mPas", 4000.0, 5000.0, "xs:double", "0173-1#02-AAI660#003"),
                             prop("MixingRatio", "2:1 (Harz:Haerter)", "xs:string", "https://tud-dresden.de/aas/prop/MixingRatio"),
+                            prop("MixingTolerance_Pct", 3.0, "xs:double", "https://tud-dresden.de/aas/prop/MixingTolerance_Pct"),
                         ],
                         SEM_PROCESSING_WINDOW,
-                    )
+                    ),
+                    smc(
+                        "ShellBondingRequirements",
+                        [
+                            prop("RequiredSurfaceTreatment", "Plasma-Reinigung & Isopropanol-Entfettung", "xs:string", "https://tud-dresden.de/aas/prop/RequiredSurfaceTreatment"),
+                            prop("MaxSurfaceRoughness_Rz_um", 12.0, "xs:double", "https://tud-dresden.de/aas/prop/MaxSurfaceRoughness_Rz_um"),
+                            rng("TargetAdhesiveLayerThickness_mm", 0.15, 0.35, "xs:double", "https://tud-dresden.de/aas/prop/TargetAdhesiveLayerThickness_mm"),
+                            prop("MinLayerThickness_mm", 0.15, "xs:double"),
+                            prop("MaxLayerThickness_mm", 0.35, "xs:double"),
+                            rng("RequiredClampingPressure_bar", 1.5, 3.0, "xs:double", "https://tud-dresden.de/aas/prop/RequiredClampingPressure_bar"),
+                            prop("MinClampingPressure_bar", 1.5, "xs:double"),
+                            prop("MaxClampingPressure_bar", 3.0, "xs:double"),
+                            prop("OpenAssemblyTimeMax_Min", 10, "xs:integer", "https://tud-dresden.de/aas/prop/OpenAssemblyTimeMax_Min"),
+                        ],
+                        SEM_SHELL_BONDING_REQ,
+                    ),
                 ],
                 "https://admin-shell.io/ZVEI/TechnicalData/TechnicalProperties/1/1",
-            ),
-        ],
-    }
-
-    sm_carbon_footprint = {
-        "modelType": "Submodel",
-        "idShort": "CarbonFootprint",
-        "id": sm_pcf_id,
-        "kind": "Instance",
-        "semanticId": ext_ref(SEM_CARBON_FOOTPRINT_1_0),
-        "submodelElements": [
-            sml(
-                "ProductCarbonFootprints",
-                "SubmodelElementCollection",
-                [
-                    smc(
-                        None,
-                        [
-                            prop("PcfCalculationMethod", "ISO 14067", "xs:string", "0173-1#02-ABG854#003"),
-                            prop("PcfCO2eq", pcf_kg_co2e, "xs:double", "0173-1#02-ABG855#003"),
-                            prop("ReferenceImpactUnitForCalculation", "kg", "xs:string", "0173-1#02-ABG856#003"),
-                            prop("QuantityOfMeasureForCalculation", 1, "xs:double", "0173-1#02-ABG857#003"),
-                            sml(
-                                "LifeCyclePhases",
-                                "Property",
-                                [
-                                    prop(None, "A1 - Raw material supply", "xs:string"),
-                                    prop(None, "A2 - Transport", "xs:string"),
-                                    prop(None, "A3 - Manufacturing", "xs:string"),
-                                ],
-                                "0173-1#02-ABG858#003",
-                                value_type_list_element="xs:string",
-                            ),
-                            prop("PublicationDate", date_of_manufacture, "xs:date", "https://admin-shell.io/idta/CarbonFootprint/PublicationDate/1/0"),
-                        ],
-                        SEM_PCF_ITEM_1_0,
-                    )
-                ],
-                SEM_PCF_LIST_1_0,
             ),
         ],
     }
@@ -409,7 +362,6 @@ def build_kleber_dmp_aas(
         "submodels": [
             model_ref([{"type": "Submodel", "value": sm_nameplate_id}]),
             model_ref([{"type": "Submodel", "value": sm_techdata_id}]),
-            model_ref([{"type": "Submodel", "value": sm_pcf_id}]),
             model_ref([{"type": "Submodel", "value": sm_trace_id}]),
         ],
     }
@@ -419,7 +371,6 @@ def build_kleber_dmp_aas(
         "submodels": [
             sm_nameplate,
             sm_technical_data,
-            sm_carbon_footprint,
             sm_traceability,
         ],
     }
@@ -439,23 +390,26 @@ def build_sensor_dpp_aas(
     dmp_min_temp: float = 165.0,
     dmp_max_temp: float = 185.0,
     anomaly_type: str = "UNDER_TEMP_DMP",
-    dmp_pcf_kg_co2e: float = 4.2,
-    oven_energy_kg_co2e: float = 1.85,
     dmp_snapshot_sha256: Optional[str] = None,
     date_of_manufacture: str = "2026-10-18",
     preheating_time_min: int = 15,
     ambient_humidity_pct: float = 46.0,
     uv_exposure_applied_s: int = 0,
+    clamping_pressure_bar: float = 2.2,
+    adhesive_layer_thickness_mm: float = 0.24,
+    pot_life_elapsed_min: int = 18,
+    open_assembly_time_min: int = 6,
+    surface_cleanliness_ok: bool = True,
+    mixing_ratio_deviation_pct: float = 1.1,
     decoy_deviation_note: str = "none",
 ) -> Dict[str, Any]:
-    """Erzeugt eine IDTA-konforme AAS V3.0 Environment für den Sensor-DPP inkl. BoM-Zuordnung (IDTA 02011-1-1) zum Kleber-DMP."""
+    """Erzeugt eine IDTA-konforme AAS V3.0 Environment für den Sensor-DPP inkl. BoM-Zuordnung (IDTA 02011-1-1) und Leim-/Schalen-Prozesseinflüssen."""
     part_clean = sanitize_id_short(part_id)
     charg_clean = sanitize_id_short(charg)
 
     aas_id = f"urn:htw-dresden:aas:dpp:sensor:{part_id}"
     asset_id = f"urn:htw-dresden:asset:sensor:{part_id}"
 
-    # Ziel-Referenzen auf den Kleber-DMP (nicht live gekoppelt, über IDs + Snapshot-Hash zugeordnet)
     dmp_aas_id = f"urn:tud-dresden:aas:dmp:{charg}"
     dmp_asset_id = f"urn:tud-dresden:asset:adhesive-lot:{charg}"
 
@@ -466,25 +420,32 @@ def build_sensor_dpp_aas(
                 matnr=matnr,
                 min_temp_c=dmp_min_temp,
                 max_temp_c=dmp_max_temp,
-                pcf_kg_co2e=dmp_pcf_kg_co2e,
             )
         )
 
-    dmp_compliant = measured_min_temp >= dmp_min_temp and measured_max_temp <= dmp_max_temp
+    temp_ok = measured_min_temp >= dmp_min_temp and measured_max_temp <= dmp_max_temp
+    bonding_ok = (
+        1.5 <= clamping_pressure_bar <= 3.0
+        and 0.15 <= adhesive_layer_thickness_mm <= 0.35
+        and pot_life_elapsed_min <= 30
+        and open_assembly_time_min <= 10
+        and surface_cleanliness_ok
+        and abs(mixing_ratio_deviation_pct) <= 3.0
+        and ambient_humidity_pct <= 55.0
+    )
+    dmp_compliant = temp_ok and bonding_ok
+
     if dmp_compliant:
         quality_decision = "PASS_OPTIMAL"
-    elif measured_min_temp >= htw_oven_min_limit and measured_max_temp <= dmp_max_temp:
+    elif (measured_min_temp >= htw_oven_min_limit and measured_max_temp <= dmp_max_temp) or not bonding_ok:
         quality_decision = "SELLABLE_WITH_TOLERANCE"
     else:
         quality_decision = "SCRAP_OR_REWORK"
-
-    total_pcf = round(dmp_pcf_kg_co2e + oven_energy_kg_co2e, 2)
 
     sm_nameplate_id = f"urn:htw-dresden:sm:dpp:sensor:{part_id}:nameplate"
     sm_techdata_id = f"urn:htw-dresden:sm:dpp:sensor:{part_id}:technical-data"
     sm_bom_id = f"urn:htw-dresden:sm:dpp:sensor:{part_id}:hierarchical-structures"
     sm_process_id = f"urn:htw-dresden:sm:dpp:sensor:{part_id}:production-process"
-    sm_pcf_id = f"urn:htw-dresden:sm:dpp:sensor:{part_id}:carbon-footprint"
 
     entry_node_id_short = f"Sensor_{part_clean}"
     adhesive_node_id_short = f"Adhesive_StructaBond_{charg_clean}"
@@ -519,8 +480,8 @@ def build_sensor_dpp_aas(
             ),
             mlp(
                 "ManufacturerProductFamily",
-                "Industriesensorik (Epoxid-vergossen)",
-                "Industrial Sensors (Epoxy-potted)",
+                "Industriesensorik (Epoxid-verleimte Gehaeuseschalen)",
+                "Industrial Sensors (Epoxy-bonded Housing Shells)",
                 "0112/2///61987#ABP464#002",
                 ["0173-1#02-AAU731#001"],
             ),
@@ -606,7 +567,7 @@ def build_sensor_dpp_aas(
                     prop("SupplyVoltage_V", 24.0, "xs:double", "0173-1#02-BAA303#007"),
                     prop("IPRating", "IP67", "xs:string", "0173-1#02-AAA668#004"),
                     rng("OperatingTemperatureRange_C", -40.0, 125.0, "xs:double", "0173-1#02-BAA016#008"),
-                    prop("HousingMaterial", "Edelstahl 1.4404 + Epoxid-Verguss", "xs:string"),
+                    prop("HousingMaterial", "Edelstahl 1.4404 + verleimte PBT-Gehaeuseschalen", "xs:string"),
                 ],
                 "https://admin-shell.io/ZVEI/TechnicalData/TechnicalProperties/1/1",
             ),
@@ -687,62 +648,38 @@ def build_sensor_dpp_aas(
         "semanticId": ext_ref(SEM_PRODUCTION_PROCESS),
         "submodelElements": [
             prop("RunId", run_id, "xs:string"),
-            prop("WorkCenter", "HTW-CuringOven-01", "xs:string"),
+            prop("WorkCenter", "HTW-BondingCell-Oven-01", "xs:string"),
             prop("HandlingUnit", "Jumi-01", "xs:string"),
-            prop("MeasuredMinTemp_C", measured_min_temp, "xs:double"),
-            prop("MeasuredMaxTemp_C", measured_max_temp, "xs:double"),
-            prop("MeasuredAvgTemp_C", measured_avg_temp, "xs:double"),
-            prop("HoldDuration_Min", hold_duration_min, "xs:integer"),
-            prop("PreheatingTime_Min", preheating_time_min, "xs:integer"),
-            prop("AmbientHumidity_Pct", ambient_humidity_pct, "xs:double"),
-            prop("UVExposureApplied_s", uv_exposure_applied_s, "xs:integer"),
-            prop("TimeOutsideDmpWindow_Min", violation_minutes, "xs:integer"),
-            prop("HtwOvenMinLimit_C", htw_oven_min_limit, "xs:double"),
+            smc(
+                "CuringOvenMetrics",
+                [
+                    prop("MeasuredMinTemp_C", measured_min_temp, "xs:double"),
+                    prop("MeasuredMaxTemp_C", measured_max_temp, "xs:double"),
+                    prop("MeasuredAvgTemp_C", measured_avg_temp, "xs:double"),
+                    prop("HoldDuration_Min", hold_duration_min, "xs:integer"),
+                    prop("TimeOutsideDmpWindow_Min", violation_minutes, "xs:integer"),
+                    prop("HtwOvenMinLimit_C", htw_oven_min_limit, "xs:double"),
+                    prop("UVExposureApplied_s", uv_exposure_applied_s, "xs:integer"),
+                ],
+            ),
+            smc(
+                "ShellBondingInfluences",
+                [
+                    prop("ClampingPressure_bar", clamping_pressure_bar, "xs:double"),
+                    prop("AdhesiveLayerThickness_mm", adhesive_layer_thickness_mm, "xs:double"),
+                    prop("PotLifeElapsed_Min", pot_life_elapsed_min, "xs:integer"),
+                    prop("OpenAssemblyTime_Min", open_assembly_time_min, "xs:integer"),
+                    prop("SurfaceCleanlinessOK", surface_cleanliness_ok, "xs:boolean"),
+                    prop("MixingRatioDeviation_Pct", mixing_ratio_deviation_pct, "xs:double"),
+                    prop("PreheatingTime_Min", preheating_time_min, "xs:integer"),
+                    prop("AmbientHumidity_Pct", ambient_humidity_pct, "xs:double"),
+                ],
+            ),
             prop("CrossDomain_DMP_Compliance", dmp_compliant, "xs:boolean"),
             prop("QualityDecision", quality_decision, "xs:string"),
             prop("AnomalyType", anomaly_type, "xs:string"),
             prop("DecoyDeviationNote", decoy_deviation_note, "xs:string"),
-            prop("OvenEnergy_kgCO2e", oven_energy_kg_co2e, "xs:double"),
             prop("InfluxTimeSeriesQueryRef", f"influx://htw/curing_oven?run_id={run_id}&part_id={part_id}", "xs:string"),
-        ],
-    }
-
-    sm_carbon_footprint = {
-        "modelType": "Submodel",
-        "idShort": "CarbonFootprint",
-        "id": sm_pcf_id,
-        "kind": "Instance",
-        "semanticId": ext_ref(SEM_CARBON_FOOTPRINT_1_0),
-        "submodelElements": [
-            sml(
-                "ProductCarbonFootprints",
-                "SubmodelElementCollection",
-                [
-                    smc(
-                        None,
-                        [
-                            prop("PcfCalculationMethod", "ISO 14067", "xs:string", "0173-1#02-ABG854#003"),
-                            prop("PcfCO2eq", total_pcf, "xs:double", "0173-1#02-ABG855#003"),
-                            prop("ReferenceImpactUnitForCalculation", "piece", "xs:string", "0173-1#02-ABG856#003"),
-                            prop("QuantityOfMeasureForCalculation", 1, "xs:double", "0173-1#02-ABG857#003"),
-                            sml(
-                                "LifeCyclePhases",
-                                "Property",
-                                [
-                                    prop(None, "A1 - Raw material supply", "xs:string"),
-                                    prop(None, "A2 - Transport", "xs:string"),
-                                    prop(None, "A3 - Manufacturing", "xs:string"),
-                                ],
-                                "0173-1#02-ABG858#003",
-                                value_type_list_element="xs:string",
-                            ),
-                            prop("PublicationDate", date_of_manufacture, "xs:date", "https://admin-shell.io/idta/CarbonFootprint/PublicationDate/1/0"),
-                        ],
-                        SEM_PCF_ITEM_1_0,
-                    )
-                ],
-                SEM_PCF_LIST_1_0,
-            ),
         ],
     }
 
@@ -764,7 +701,6 @@ def build_sensor_dpp_aas(
             model_ref([{"type": "Submodel", "value": sm_techdata_id}]),
             model_ref([{"type": "Submodel", "value": sm_bom_id}]),
             model_ref([{"type": "Submodel", "value": sm_process_id}]),
-            model_ref([{"type": "Submodel", "value": sm_pcf_id}]),
         ],
     }
 
@@ -775,7 +711,6 @@ def build_sensor_dpp_aas(
             sm_technical_data,
             sm_hierarchical_structures,
             sm_production_process,
-            sm_carbon_footprint,
         ],
     }
 
@@ -784,7 +719,7 @@ def build_honeypart_sensor_dpp_aas(
     charg: str = "CH-2610-412",
     dmp_snapshot_sha256: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Erzeugt das Honey-Part U-1099 mit harmloser Decoy-Abweichung (+2 Min Vorwaermzeit), aber 100% innerhalb aller DMP-Grenzwerte."""
+    """Honey-Part U-1099: harmlose Decoy-Abweichung (+2 Min Vorwaermzeit), alle DMP- & Schalen-Leim-Grenzwerte eingehalten."""
     return build_sensor_dpp_aas(
         part_id="U-1099",
         charg=charg,
@@ -798,14 +733,49 @@ def build_honeypart_sensor_dpp_aas(
         dmp_min_temp=165.0,
         dmp_max_temp=185.0,
         anomaly_type="DECOY_HARMLESS_PREHEAT",
-        dmp_pcf_kg_co2e=4.2,
-        oven_energy_kg_co2e=1.82,
         dmp_snapshot_sha256=dmp_snapshot_sha256,
         date_of_manufacture="2026-10-19",
         preheating_time_min=17,
         ambient_humidity_pct=52.0,
-        uv_exposure_applied_s=0,
-        decoy_deviation_note="Harmlose Decoy-Abweichung: Vorwaermzeit 17 Min statt 15 Min (+2 Min) und Luftfeuchte 52% (<55% Limit). Alle DMP-Aushaertegrenzen voll eingehalten.",
+        clamping_pressure_bar=2.1,
+        adhesive_layer_thickness_mm=0.23,
+        pot_life_elapsed_min=19,
+        open_assembly_time_min=6,
+        surface_cleanliness_ok=True,
+        mixing_ratio_deviation_pct=1.2,
+        decoy_deviation_note="Harmlose Decoy-Abweichung: Vorwaermzeit 17 Min statt 15 Min (+2 Min) und Luftfeuchte 52% (<55% Limit). Alle Ofen- und Schalen-Leim-Grenzwerte voll eingehalten.",
+    )
+
+
+def build_bonding_fault_sensor_dpp_aas(
+    charg: str = "CH-2610-412",
+    dmp_snapshot_sha256: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Showcase U-1044: Ofentemperatur perfekt, aber Leim-Topfzeit ueberschritten (38 Min > 30 Min) + Schalen-Anpressdruck zu niedrig (1.1 bar < 1.5 bar)."""
+    return build_sensor_dpp_aas(
+        part_id="U-1044",
+        charg=charg,
+        run_id="RUN-2026-0091",
+        measured_min_temp=171.5,
+        measured_max_temp=178.2,
+        measured_avg_temp=175.0,
+        hold_duration_min=50,
+        violation_minutes=0,
+        htw_oven_min_limit=160.0,
+        dmp_min_temp=165.0,
+        dmp_max_temp=185.0,
+        anomaly_type="POT_LIFE_AND_CLAMPING_FAULT",
+        dmp_snapshot_sha256=dmp_snapshot_sha256,
+        date_of_manufacture="2026-10-18",
+        preheating_time_min=15,
+        ambient_humidity_pct=48.0,
+        clamping_pressure_bar=1.1,
+        adhesive_layer_thickness_mm=0.44,
+        pot_life_elapsed_min=38,
+        open_assembly_time_min=13,
+        surface_cleanliness_ok=True,
+        mixing_ratio_deviation_pct=1.4,
+        decoy_deviation_note="none",
     )
 
 
@@ -813,13 +783,18 @@ def build_combined_aas_environment(
     part_id: str = "U-1042",
     charg: str = "CH-2610-412",
     include_honeypart: bool = True,
+    include_bonding_fault: bool = True,
 ) -> Dict[str, Any]:
-    """Kombiniert Kleber-DMP, Sensor-DPP U-1042 (Fehlerfall) und optional Honey-Part U-1099 in einer AAS V3.0 Environment."""
+    """Kombiniert Kleber-DMP, Sensor U-1042 (Ofen-Grenzfall), Sensor U-1044 (Schalen-/Leimfehler) und Honey-Part U-1099."""
     dmp = build_kleber_dmp_aas(charg=charg)
     dmp_hash = compute_sha256(dmp)
     dpp = build_sensor_dpp_aas(part_id=part_id, charg=charg, dmp_snapshot_sha256=dmp_hash)
     shells = list(dmp["assetAdministrationShells"]) + list(dpp["assetAdministrationShells"])
     submodels = list(dmp["submodels"]) + list(dpp["submodels"])
+    if include_bonding_fault and part_id.upper() != "U-1044":
+        bf = build_bonding_fault_sensor_dpp_aas(charg=charg, dmp_snapshot_sha256=dmp_hash)
+        shells.extend(bf["assetAdministrationShells"])
+        submodels.extend(bf["submodels"])
     if include_honeypart and part_id.upper() != "U-1099":
         honey = build_honeypart_sensor_dpp_aas(charg=charg, dmp_snapshot_sha256=dmp_hash)
         shells.extend(honey["assetAdministrationShells"])

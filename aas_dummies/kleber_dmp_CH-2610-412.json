@@ -42,15 +42,6 @@
           "keys": [
             {
               "type": "Submodel",
-              "value": "urn:tud-dresden:sm:dmp:CH-2610-412:carbon-footprint"
-            }
-          ]
-        },
-        {
-          "type": "ModelReference",
-          "keys": [
-            {
-              "type": "Submodel",
               "value": "urn:tud-dresden:sm:dmp:CH-2610-412:traceability"
             }
           ]
@@ -651,6 +642,21 @@
                 {
                   "modelType": "Property",
                   "valueType": "xs:integer",
+                  "value": "72",
+                  "idShort": "OpenedShelfLife_Hours",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://tud-dresden.de/aas/prop/OpenedShelfLife_Hours"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:integer",
                   "value": "15",
                   "idShort": "ActivationTime_Min",
                   "semanticId": {
@@ -770,10 +776,11 @@
                   }
                 },
                 {
-                  "modelType": "Property",
+                  "modelType": "Range",
                   "valueType": "xs:double",
-                  "value": "4500.0",
-                  "idShort": "Viscosity_mPas",
+                  "min": "4000.0",
+                  "max": "5000.0",
+                  "idShort": "ViscosityRange_mPas",
                   "semanticId": {
                     "type": "ExternalReference",
                     "keys": [
@@ -798,6 +805,21 @@
                       }
                     ]
                   }
+                },
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:double",
+                  "value": "3.0",
+                  "idShort": "MixingTolerance_Pct",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://tud-dresden.de/aas/prop/MixingTolerance_Pct"
+                      }
+                    ]
+                  }
                 }
               ],
               "idShort": "ProcessingWindow",
@@ -810,6 +832,122 @@
                   }
                 ]
               }
+            },
+            {
+              "modelType": "SubmodelElementCollection",
+              "value": [
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:string",
+                  "value": "Plasma-Reinigung & Isopropanol-Entfettung",
+                  "idShort": "RequiredSurfaceTreatment",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://tud-dresden.de/aas/prop/RequiredSurfaceTreatment"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:double",
+                  "value": "12.0",
+                  "idShort": "MaxSurfaceRoughness_Rz_um",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://tud-dresden.de/aas/prop/MaxSurfaceRoughness_Rz_um"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "modelType": "Range",
+                  "valueType": "xs:double",
+                  "min": "0.15",
+                  "max": "0.35",
+                  "idShort": "TargetAdhesiveLayerThickness_mm",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://tud-dresden.de/aas/prop/TargetAdhesiveLayerThickness_mm"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:double",
+                  "value": "0.15",
+                  "idShort": "MinLayerThickness_mm"
+                },
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:double",
+                  "value": "0.35",
+                  "idShort": "MaxLayerThickness_mm"
+                },
+                {
+                  "modelType": "Range",
+                  "valueType": "xs:double",
+                  "min": "1.5",
+                  "max": "3.0",
+                  "idShort": "RequiredClampingPressure_bar",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://tud-dresden.de/aas/prop/RequiredClampingPressure_bar"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:double",
+                  "value": "1.5",
+                  "idShort": "MinClampingPressure_bar"
+                },
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:double",
+                  "value": "3.0",
+                  "idShort": "MaxClampingPressure_bar"
+                },
+                {
+                  "modelType": "Property",
+                  "valueType": "xs:integer",
+                  "value": "10",
+                  "idShort": "OpenAssemblyTimeMax_Min",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://tud-dresden.de/aas/prop/OpenAssemblyTimeMax_Min"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "idShort": "ShellBondingRequirements",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://tud-dresden.de/aas/TechnicalData/ShellBondingRequirements/1/0"
+                  }
+                ]
+              }
             }
           ],
           "idShort": "TechnicalProperties",
@@ -819,162 +957,6 @@
               {
                 "type": "GlobalReference",
                 "value": "https://admin-shell.io/ZVEI/TechnicalData/TechnicalProperties/1/1"
-              }
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "modelType": "Submodel",
-      "idShort": "CarbonFootprint",
-      "id": "urn:tud-dresden:sm:dmp:CH-2610-412:carbon-footprint",
-      "kind": "Instance",
-      "semanticId": {
-        "type": "ExternalReference",
-        "keys": [
-          {
-            "type": "GlobalReference",
-            "value": "https://admin-shell.io/idta/CarbonFootprint/CarbonFootprint/1/0"
-          }
-        ]
-      },
-      "submodelElements": [
-        {
-          "modelType": "SubmodelElementList",
-          "idShort": "ProductCarbonFootprints",
-          "orderRelevant": false,
-          "typeValueListElement": "SubmodelElementCollection",
-          "value": [
-            {
-              "modelType": "SubmodelElementCollection",
-              "value": [
-                {
-                  "modelType": "Property",
-                  "valueType": "xs:string",
-                  "value": "ISO 14067",
-                  "idShort": "PcfCalculationMethod",
-                  "semanticId": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "0173-1#02-ABG854#003"
-                      }
-                    ]
-                  }
-                },
-                {
-                  "modelType": "Property",
-                  "valueType": "xs:double",
-                  "value": "4.2",
-                  "idShort": "PcfCO2eq",
-                  "semanticId": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "0173-1#02-ABG855#003"
-                      }
-                    ]
-                  }
-                },
-                {
-                  "modelType": "Property",
-                  "valueType": "xs:string",
-                  "value": "kg",
-                  "idShort": "ReferenceImpactUnitForCalculation",
-                  "semanticId": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "0173-1#02-ABG856#003"
-                      }
-                    ]
-                  }
-                },
-                {
-                  "modelType": "Property",
-                  "valueType": "xs:double",
-                  "value": "1",
-                  "idShort": "QuantityOfMeasureForCalculation",
-                  "semanticId": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "0173-1#02-ABG857#003"
-                      }
-                    ]
-                  }
-                },
-                {
-                  "modelType": "SubmodelElementList",
-                  "idShort": "LifeCyclePhases",
-                  "orderRelevant": false,
-                  "typeValueListElement": "Property",
-                  "value": [
-                    {
-                      "modelType": "Property",
-                      "valueType": "xs:string",
-                      "value": "A1 - Raw material supply"
-                    },
-                    {
-                      "modelType": "Property",
-                      "valueType": "xs:string",
-                      "value": "A2 - Transport"
-                    },
-                    {
-                      "modelType": "Property",
-                      "valueType": "xs:string",
-                      "value": "A3 - Manufacturing"
-                    }
-                  ],
-                  "valueTypeListElement": "xs:string",
-                  "semanticId": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "0173-1#02-ABG858#003"
-                      }
-                    ]
-                  }
-                },
-                {
-                  "modelType": "Property",
-                  "valueType": "xs:date",
-                  "value": "2026-10-12",
-                  "idShort": "PublicationDate",
-                  "semanticId": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "https://admin-shell.io/idta/CarbonFootprint/PublicationDate/1/0"
-                      }
-                    ]
-                  }
-                }
-              ],
-              "semanticId": {
-                "type": "ExternalReference",
-                "keys": [
-                  {
-                    "type": "GlobalReference",
-                    "value": "https://admin-shell.io/idta/CarbonFootprint/ProductCarbonFootprint/1/0"
-                  }
-                ]
-              }
-            }
-          ],
-          "semanticId": {
-            "type": "ExternalReference",
-            "keys": [
-              {
-                "type": "GlobalReference",
-                "value": "https://admin-shell.io/idta/CarbonFootprint/ProductCarbonFootprints/1/0"
               }
             ]
           }

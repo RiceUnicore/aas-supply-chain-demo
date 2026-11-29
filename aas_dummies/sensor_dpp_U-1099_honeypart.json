@@ -58,15 +58,6 @@
               "value": "urn:htw-dresden:sm:dpp:sensor:U-1099:production-process"
             }
           ]
-        },
-        {
-          "type": "ModelReference",
-          "keys": [
-            {
-              "type": "Submodel",
-              "value": "urn:htw-dresden:sm:dpp:sensor:U-1099:carbon-footprint"
-            }
-          ]
         }
       ]
     }
@@ -186,11 +177,11 @@
           "value": [
             {
               "language": "de",
-              "text": "Industriesensorik (Epoxid-vergossen)"
+              "text": "Industriesensorik (Epoxid-verleimte Gehaeuseschalen)"
             },
             {
               "language": "en",
-              "text": "Industrial Sensors (Epoxy-potted)"
+              "text": "Industrial Sensors (Epoxy-bonded Housing Shells)"
             }
           ],
           "idShort": "ManufacturerProductFamily",
@@ -591,7 +582,7 @@
             {
               "modelType": "Property",
               "valueType": "xs:string",
-              "value": "Edelstahl 1.4404 + Epoxid-Verguss",
+              "value": "Edelstahl 1.4404 + verleimte PBT-Gehaeuseschalen",
               "idShort": "HousingMaterial"
             }
           ],
@@ -744,7 +735,7 @@
                 {
                   "modelType": "Property",
                   "valueType": "xs:string",
-                  "value": "297181b38ca258080d910180295b5cacbb091430056967c3d0e388687144df18",
+                  "value": "2d3bd8a0d1439d681dcd02543aa8e597f6546e525c908a334a89d777a8ba4dfd",
                   "idShort": "DmpSnapshotSha256",
                   "semanticId": {
                     "type": "ExternalReference",
@@ -829,7 +820,7 @@
         {
           "modelType": "Property",
           "valueType": "xs:string",
-          "value": "HTW-CuringOven-01",
+          "value": "HTW-BondingCell-Oven-01",
           "idShort": "WorkCenter"
         },
         {
@@ -839,58 +830,106 @@
           "idShort": "HandlingUnit"
         },
         {
-          "modelType": "Property",
-          "valueType": "xs:double",
-          "value": "166.4",
-          "idShort": "MeasuredMinTemp_C"
+          "modelType": "SubmodelElementCollection",
+          "value": [
+            {
+              "modelType": "Property",
+              "valueType": "xs:double",
+              "value": "166.4",
+              "idShort": "MeasuredMinTemp_C"
+            },
+            {
+              "modelType": "Property",
+              "valueType": "xs:double",
+              "value": "183.8",
+              "idShort": "MeasuredMaxTemp_C"
+            },
+            {
+              "modelType": "Property",
+              "valueType": "xs:double",
+              "value": "175.1",
+              "idShort": "MeasuredAvgTemp_C"
+            },
+            {
+              "modelType": "Property",
+              "valueType": "xs:integer",
+              "value": "48",
+              "idShort": "HoldDuration_Min"
+            },
+            {
+              "modelType": "Property",
+              "valueType": "xs:integer",
+              "value": "0",
+              "idShort": "TimeOutsideDmpWindow_Min"
+            },
+            {
+              "modelType": "Property",
+              "valueType": "xs:double",
+              "value": "160.0",
+              "idShort": "HtwOvenMinLimit_C"
+            },
+            {
+              "modelType": "Property",
+              "valueType": "xs:integer",
+              "value": "0",
+              "idShort": "UVExposureApplied_s"
+            }
+          ],
+          "idShort": "CuringOvenMetrics"
         },
         {
-          "modelType": "Property",
-          "valueType": "xs:double",
-          "value": "183.8",
-          "idShort": "MeasuredMaxTemp_C"
-        },
-        {
-          "modelType": "Property",
-          "valueType": "xs:double",
-          "value": "175.1",
-          "idShort": "MeasuredAvgTemp_C"
-        },
-        {
-          "modelType": "Property",
-          "valueType": "xs:integer",
-          "value": "48",
-          "idShort": "HoldDuration_Min"
-        },
-        {
-          "modelType": "Property",
-          "valueType": "xs:integer",
-          "value": "17",
-          "idShort": "PreheatingTime_Min"
-        },
-        {
-          "modelType": "Property",
-          "valueType": "xs:double",
-          "value": "52.0",
-          "idShort": "AmbientHumidity_Pct"
-        },
-        {
-          "modelType": "Property",
-          "valueType": "xs:integer",
-          "value": "0",
-          "idShort": "UVExposureApplied_s"
-        },
-        {
-          "modelType": "Property",
-          "valueType": "xs:integer",
-          "value": "0",
-          "idShort": "TimeOutsideDmpWindow_Min"
-        },
-        {
-          "modelType": "Property",
-          "valueType": "xs:double",
-          "value": "160.0",
-          "idShort": "HtwOvenMinLimit_C"
+          "modelType": "SubmodelElementCollection",
+          "value": [
+            {
+              "modelType": "Property",
+              "valueType": "xs:double",
+              "value": "2.1",
+              "idShort": "ClampingPressure_bar"
+            },
+            {
+              "modelType": "Property",
+              "valueType": "xs:double",
+              "value": "0.23",
+              "idShort": "AdhesiveLayerThickness_mm"
+            },
+            {
+              "modelType": "Property",
+              "valueType": "xs:integer",
+              "value": "19",
+              "idShort": "PotLifeElapsed_Min"
+            },
+            {
+              "modelType": "Property",
+              "valueType": "xs:integer",
+              "value": "6",
+              "idShort": "OpenAssemblyTime_Min"
+            },
+            {
+              "modelType": "Property",
+              "valueType": "xs:boolean",
+              "value": "true",
+              "idShort": "SurfaceCleanlinessOK"
+            },
+            {
+              "modelType": "Property",
+              "valueType": "xs:double",
+              "value": "1.2",
+              "idShort": "MixingRatioDeviation_Pct"
+            },
+            {
+              "modelType": "Property",
+              "valueType": "xs:integer",
+              "value": "17",
+              "idShort": "PreheatingTime_Min"
+            },
+            {
+              "modelType": "Property",
+              "valueType": "xs:double",
+              "value": "52.0",
+              "idShort": "AmbientHumidity_Pct"
+            }
+          ],
+          "idShort": "ShellBondingInfluences"
         },
         {
           "modelType": "Property",
@@ -913,176 +952,14 @@
         {
           "modelType": "Property",
           "valueType": "xs:string",
-          "value": "Harmlose Decoy-Abweichung: Vorwaermzeit 17 Min statt 15 Min (+2 Min) und Luftfeuchte 52% (<55% Limit). Alle DMP-Aushaertegrenzen voll eingehalten.",
+          "value": "Harmlose Decoy-Abweichung: Vorwaermzeit 17 Min statt 15 Min (+2 Min) und Luftfeuchte 52% (<55% Limit). Alle Ofen- und Schalen-Leim-Grenzwerte voll eingehalten.",
           "idShort": "DecoyDeviationNote"
-        },
-        {
-          "modelType": "Property",
-          "valueType": "xs:double",
-          "value": "1.82",
-          "idShort": "OvenEnergy_kgCO2e"
         },
         {
           "modelType": "Property",
           "valueType": "xs:string",
           "value": "influx://htw/curing_oven?run_id=RUN-2026-0099&part_id=U-1099",
           "idShort": "InfluxTimeSeriesQueryRef"
-        }
-      ]
-    },
-    {
-      "modelType": "Submodel",
-      "idShort": "CarbonFootprint",
-      "id": "urn:htw-dresden:sm:dpp:sensor:U-1099:carbon-footprint",
-      "kind": "Instance",
-      "semanticId": {
-        "type": "ExternalReference",
-        "keys": [
-          {
-            "type": "GlobalReference",
-            "value": "https://admin-shell.io/idta/CarbonFootprint/CarbonFootprint/1/0"
-          }
-        ]
-      },
-      "submodelElements": [
-        {
-          "modelType": "SubmodelElementList",
-          "idShort": "ProductCarbonFootprints",
-          "orderRelevant": false,
-          "typeValueListElement": "SubmodelElementCollection",
-          "value": [
-            {
-              "modelType": "SubmodelElementCollection",
-              "value": [
-                {
-                  "modelType": "Property",
-                  "valueType": "xs:string",
-                  "value": "ISO 14067",
-                  "idShort": "PcfCalculationMethod",
-                  "semanticId": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "0173-1#02-ABG854#003"
-                      }
-                    ]
-                  }
-                },
-                {
-                  "modelType": "Property",
-                  "valueType": "xs:double",
-                  "value": "6.02",
-                  "idShort": "PcfCO2eq",
-                  "semanticId": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "0173-1#02-ABG855#003"
-                      }
-                    ]
-                  }
-                },
-                {
-                  "modelType": "Property",
-                  "valueType": "xs:string",
-                  "value": "piece",
-                  "idShort": "ReferenceImpactUnitForCalculation",
-                  "semanticId": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "0173-1#02-ABG856#003"
-                      }
-                    ]
-                  }
-                },
-                {
-                  "modelType": "Property",
-                  "valueType": "xs:double",
-                  "value": "1",
-                  "idShort": "QuantityOfMeasureForCalculation",
-                  "semanticId": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "0173-1#02-ABG857#003"
-                      }
-                    ]
-                  }
-                },
-                {
-                  "modelType": "SubmodelElementList",
-                  "idShort": "LifeCyclePhases",
-                  "orderRelevant": false,
-                  "typeValueListElement": "Property",
-                  "value": [
-                    {
-                      "modelType": "Property",
-                      "valueType": "xs:string",
-                      "value": "A1 - Raw material supply"
-                    },
-                    {
-                      "modelType": "Property",
-                      "valueType": "xs:string",
-                      "value": "A2 - Transport"
-                    },
-                    {
-                      "modelType": "Property",
-                      "valueType": "xs:string",
-                      "value": "A3 - Manufacturing"
-                    }
-                  ],
-                  "valueTypeListElement": "xs:string",
-                  "semanticId": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "0173-1#02-ABG858#003"
-                      }
-                    ]
-                  }
-                },
-                {
-                  "modelType": "Property",
-                  "valueType": "xs:date",
-                  "value": "2026-10-19",
-                  "idShort": "PublicationDate",
-                  "semanticId": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "https://admin-shell.io/idta/CarbonFootprint/PublicationDate/1/0"
-                      }
-                    ]
-                  }
-                }
-              ],
-              "semanticId": {
-                "type": "ExternalReference",
-                "keys": [
-                  {
-                    "type": "GlobalReference",
-                    "value": "https://admin-shell.io/idta/CarbonFootprint/ProductCarbonFootprint/1/0"
-                  }
-                ]
-              }
-            }
-          ],
-          "semanticId": {
-            "type": "ExternalReference",
-            "keys": [
-              {
-                "type": "GlobalReference",
-                "value": "https://admin-shell.io/idta/CarbonFootprint/ProductCarbonFootprints/1/0"
-              }
-            ]
-          }
         }
       ]
     }
