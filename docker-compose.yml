@@ -6,6 +6,18 @@ services:
     environment:
       - BASYX_CORS_ALLOWED_ORIGINS=*
 
+  aas-web-ui:
+    image: eclipsebasyx/aas-gui:v2-261013
+    ports:
+      - "3000:3000"
+    environment:
+      # Der Browser ruft diese URLs direkt auf dem Host auf (daher localhost:8081)
+      - AAS_REPO_PATH=http://localhost:8081/shells
+      - SUBMODEL_REPO_PATH=http://localhost:8081/submodels
+      - CD_REPO_PATH=http://localhost:8081/concept-descriptions
+    depends_on:
+      - aas-environment
+
   basyx-seed:
     build: .
     command: python seed_basyx.py

@@ -239,15 +239,45 @@ def get_summary():
 
 
 @app.get("/erp/runs/filter")
-def filter_runs(anomaly_type: str = "POT_LIFE_EXCEEDED", limit: int = 5):
-    """Filtert Bauteile nach einer bestimmten Fehlerart."""
+def filter_runs(
+    anomaly_type: str = "",
+    charg: str = "",
+    min_temp_below: float = 0.0,
+    max_temp_above: float = 0.0,
+    max_pressure_below: float = 0.0,
+    pot_life_above: int = 0,
+    limit: int = 10,
+):
+    """Filtert Bauteile gezielt per SQL nach Fehlerart, Charge, Temperatur, Anpressdruck oder Topfzeit."""
     conn = get_db()
-    rows = conn.execute(
-        "SELECT * FROM htw_production_runs WHERE anomaly_type = ? LIMIT ?",
-        (anomaly_type, limit),
-    ).fetchall()
+    query = "SELECT * FROM htw_production_runs WHERE 1=1"
+    params = []
+
+    if anomaly_type:
+        query += " AND anomaly_type = ?"
+        params.append(anomaly_type.upper().strip())
+    if charg:
+        query += " AND charg = ?"
+        params.append(charg.upper().strip())
+    if min_temp_below > 0:
+        query += " AND measured_min < ?"
+        params.append(min_temp_below)
+    if max_temp_above > 0:
+        query += " AND measured_max > ?"
+        params.append(max_temp_above)
+    if max_pressure_below > 0:
+        query += " AND clamping_pressure_bar < ?"
+        params.append(max_pressure_below)
+    if pot_life_above > 0:
+        query += " AND pot_life_elapsed_min > ?"
+        params.append(pot_life_above)
+
+    query += " LIMIT ?"
+    params.append(min(max(limit, 1), 50))
+
+    rows = conn.execute(query, params).fetchall()
     conn.close()
-    return {"results": [dict(row) for row in rows]}
+    return {"count": len(rows), "results": [dict(row) for row in rows]}
 
 
 @app.get("/erp/batch/{charg}/parts")

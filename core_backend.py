@@ -422,12 +422,31 @@ def tool_get_fleet_summary() -> Dict[str, Any]:
         return client.get(f"{MOCK_DB_BASE_URL}/erp/stats/summary").json()
 
 
-def tool_filter_anomalies(anomaly_type: str = "POT_LIFE_EXCEEDED", limit: int = 5) -> Dict[str, Any]:
+def tool_filter_anomalies(
+    anomaly_type: str = "",
+    charg: str = "",
+    min_temp_below: float = 0.0,
+    max_temp_above: float = 0.0,
+    max_pressure_below: float = 0.0,
+    pot_life_above: int = 0,
+    limit: int = 10,
+) -> Dict[str, Any]:
+    params: Dict[str, Any] = {"limit": limit}
+    if anomaly_type:
+        params["anomaly_type"] = anomaly_type
+    if charg:
+        params["charg"] = charg
+    if min_temp_below > 0:
+        params["min_temp_below"] = min_temp_below
+    if max_temp_above > 0:
+        params["max_temp_above"] = max_temp_above
+    if max_pressure_below > 0:
+        params["max_pressure_below"] = max_pressure_below
+    if pot_life_above > 0:
+        params["pot_life_above"] = pot_life_above
+
     with httpx.Client(timeout=4.0) as client:
-        return client.get(
-            f"{MOCK_DB_BASE_URL}/erp/runs/filter",
-            params={"anomaly_type": anomaly_type, "limit": limit},
-        ).json()
+        return client.get(f"{MOCK_DB_BASE_URL}/erp/runs/filter", params=params).json()
 
 
 def tool_get_process_window(charg: str = "CH-2610-412") -> Dict[str, Any]:
@@ -587,7 +606,7 @@ AGENT_TOOLS_SCHEMA = [
     {"type": "function", "function": {"name": "trace_backward", "description": "Verfolgt die Herkunft eines Bauteils (Charge, Lieferant, MATNR, Haltbarkeit).", "parameters": {"type": "object", "properties": {"part_id": {"type": "string"}}, "required": ["part_id"]}}},
     {"type": "function", "function": {"name": "trace_forward", "description": "Findet alle weiteren Bauteile und Fehlerfälle aus derselben Klebstoff-Charge.", "parameters": {"type": "object", "properties": {"charg": {"type": "string"}}, "required": ["charg"]}}},
     {"type": "function", "function": {"name": "get_fleet_summary", "description": "Zeigt die Gesamtstatistik über alle 5.000 Bauteile.", "parameters": {"type": "object", "properties": {}}}},
-    {"type": "function", "function": {"name": "filter_anomalies", "description": "Filtert Bauteile nach Fehlerart.", "parameters": {"type": "object", "properties": {"anomaly_type": {"type": "string", "enum": ["UNDER_TEMP_DMP", "OVER_TEMP_DMP", "LOW_CLAMPING_PRESSURE", "POT_LIFE_EXCEEDED", "SURFACE_CONTAMINATION", "MIXING_RATIO_ERROR", "POT_LIFE_AND_CLAMPING_FAULT", "DECOY_HARMLESS_PREHEAT"]}}, "required": ["anomaly_type"]}}},
+    {"type": "function", "function": {"name": "filter_anomalies", "description": "Filtert Bauteile per SQL nach Fehlerart, Charge, Temperaturgrenze, Anpressdruck oder Topfzeit.", "parameters": {"type": "object", "properties": {"anomaly_type": {"type": "string", "enum": ["UNDER_TEMP_DMP", "OVER_TEMP_DMP", "LOW_CLAMPING_PRESSURE", "POT_LIFE_EXCEEDED", "SURFACE_CONTAMINATION", "MIXING_RATIO_ERROR", "POT_LIFE_AND_CLAMPING_FAULT", "DECOY_HARMLESS_PREHEAT"]}, "charg": {"type": "string"}, "min_temp_below": {"type": "number"}, "max_temp_above": {"type": "number"}, "max_pressure_below": {"type": "number"}, "pot_life_above": {"type": "integer"}, "limit": {"type": "integer"}}}}},
 ]
 
 
@@ -610,7 +629,15 @@ def run_tool_by_name(name: str, args: dict, default_part: str) -> Dict[str, Any]
     if name == "get_fleet_summary":
         return tool_get_fleet_summary()
     if name == "filter_anomalies":
-        return tool_filter_anomalies(args.get("anomaly_type", "POT_LIFE_EXCEEDED"))
+        return tool_filter_anomalies(
+            anomaly_type=args.get("anomaly_type", ""),
+            charg=args.get("charg", ""),
+            min_temp_below=float(args.get("min_temp_below", 0.0) or 0.0),
+            max_temp_above=float(args.get("max_temp_above", 0.0) or 0.0),
+            max_pressure_below=float(args.get("max_pressure_below", 0.0) or 0.0),
+            pot_life_above=int(args.get("pot_life_above", 0) or 0),
+            limit=int(args.get("limit", 10) or 10),
+        )
 
     return {"error": f"Unbekanntes Tool: {name}"}
 
