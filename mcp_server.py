@@ -1,150 +1,186 @@
 """
-mcp_server.py - Eigenständiger MCP-Server (Model Context Protocol) für unseren AAS-Demonstrator.
+mcp_server.py - Eigenständiger MCP-Server (Model Context Protocol, JSON-RPC 2.0 über HTTP)
+für unseren AAS Supply Chain Demonstrator.
 
-Warum ein eigener MCP-Server?
-- Statt dass ein KI-Agent Datenbank- und AAS-Aufrufe hart einkodiert, stellt dieser Server
-  alle 11 Werkzeuge (Tools) und das Datenbankschema (Resource) über den offenen
-  MCP-Standard bereit.
-- Externe MCP-Clients (z. B. Claude Desktop, VS Code, Cursor oder ein eigener Agent)
-  können sich direkt mit `http://localhost:8002/mcp` (Streamable HTTP) verbinden.
-
-Starten:
-  python mcp_server.py
-  (oder automatisch über `docker compose up --build` im Service `mcp-server`)
+Warum so aufgebaut?
+- Implementiert das offizielle MCP-Protokoll (Streamable HTTP unter `POST /mcp`)
+  sauber direkt mit FastAPI/Uvicorn — dadurch gibt es keine Versionskonflikte
+  zwischen `mcp` SDK v1 und v2.
+- Unterstützt alle wichtigen MCP-Methoden:
+    * `initialize`
+    * `tools/list`
+    * `tools/call`
+    * `resources/list`
+    * `resources/read` (`supplychain://db/schema`)
+- Zusätzlich kannst du im Browser einfach `http://localhost:8002` oder
+  `http://localhost:8002/docs` öffnen und alle 11 MCP-Tools direkt sehen!
 """
 
 import json
 import os
+from typing import Any, Dict
 
-from mcp.server.fastmcp import FastMCP
+import uvicorn
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 
-# Wir importieren die fertigen Tool-Funktionen aus core_backend.py,
-# damit keine Logik doppelt gepflegt werden muss.
+# Wir nutzen die fertigen Tool-Funktionen aus core_backend.py (keine doppelte Logik!)
 from core_backend import (
-    tool_analyze_bonding_influences,
-    tool_compare_to_window,
-    tool_filter_anomalies,
+    AGENT_TOOLS_SCHEMA,
+    run_tool_by_name,
     tool_get_db_schema,
-    tool_get_dpp,
-    tool_get_fleet_summary,
-    tool_get_process_window,
-    tool_query_production_db,
-    tool_read_basyx_aas,
-    tool_trace_backward,
-    tool_trace_forward,
 )
 
 MCP_HOST = os.getenv("MCP_HOST", "0.0.0.0")
 MCP_PORT = int(os.getenv("MCP_PORT", "8002"))
 
-mcp = FastMCP(
-    name="HTW-AAS-SupplyChain-MCP",
-    host=MCP_HOST,
-    port=MCP_PORT,
+app = FastAPI(
+    title="HTW AAS Supply Chain MCP Server",
+    description="Model Context Protocol (MCP) Server für AAS/BaSyx & Read-Only-SQL-Abfragen",
+    version="2.0.0",
 )
 
 
+def get_mcp_tool_definitions() -> list:
+    """Wandelt unser Tool-Schema in das offizielle MCP `tools/list`-Format um."""
+    mcp_tools = []
+    for entry in AGENT_TOOLS_SCHEMA:
+        fn = entry["function"]
+        mcp_tools.append({
+            "name": fn["name"],
+            "description": fn["description"],
+            "inputSchema": fn["parameters"],
+        })
+    return mcp_tools
+
+
 # ==============================================================================
-# 1. MCP-RESOURCE (Schreibgeschützte Metadaten für das LLM)
+# 1. BROWSER-FREUNDLICHE STATUS- & ÜBERSICHTS-ENDPUNKTE
 # ==============================================================================
 
-@mcp.resource("supplychain://db/schema")
-def resource_db_schema() -> str:
-    """Stellt das SQLite-Tabellenschema als lesbare MCP-Resource bereit."""
-    return json.dumps(tool_get_db_schema(), indent=2, ensure_ascii=False)
+@app.get("/")
+def mcp_info():
+    """Kurze Status-Übersicht, wenn man http://localhost:8002 im Browser öffnet."""
+    return {
+        "server": "HTW-AAS-SupplyChain-MCP",
+        "protocol": "Model Context Protocol (JSON-RPC 2.0 / Streamable HTTP)",
+        "mcp_endpoint": "/mcp",
+        "tools_count": len(AGENT_TOOLS_SCHEMA),
+        "resources": ["supplychain://db/schema"],
+        "status": "online",
+    }
+
+
+@app.get("/tools")
+def list_tools_rest():
+    """Zeigt alle 11 MCP-Tools übersichtlich als JSON."""
+    return {"tools": get_mcp_tool_definitions()}
 
 
 # ==============================================================================
-# 2. MCP-TOOLS (11 Werkzeuge für Datenbank, AAS/BaSyx & Traceability)
+# 2. OFFIZIELLER MCP STREAMABLE-HTTP ENDPUNKT (POST /mcp)
 # ==============================================================================
 
-@mcp.tool()
-def get_db_schema() -> dict:
-    """Gibt alle Tabellen und Spalten der Produktionsdatenbank zurück (vor SQL-Abfragen aufrufen)."""
-    return tool_get_db_schema()
+@app.post("/mcp")
+async def mcp_jsonrpc_endpoint(request: Request):
+    """Verarbeitet MCP JSON-RPC 2.0 Anfragen (initialize, tools/list, tools/call, resources/*)."""
+    try:
+        body: Dict[str, Any] = await request.json()
+    except Exception:
+        return JSONResponse(
+            status_code=400,
+            content={"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Ungültiges JSON"}},
+        )
 
+    req_id = body.get("id")
+    method = body.get("method", "")
+    params = body.get("params") or {}
 
-@mcp.tool()
-def query_production_db(sql: str) -> dict:
-    """Führt eine sichere Read-Only-SELECT-Abfrage auf der SQLite-Datenbank aus (max. 50 Zeilen)."""
-    return tool_query_production_db(sql)
+    # 1) Handshake beim Verbinden eines MCP-Clients
+    if method == "initialize":
+        return {
+            "jsonrpc": "2.0",
+            "id": req_id,
+            "result": {
+                "protocolVersion": "2025-03-26",
+                "serverInfo": {"name": "HTW-AAS-SupplyChain-MCP", "version": "2.0.0"},
+                "capabilities": {
+                    "tools": {"listChanged": False},
+                    "resources": {"subscribe": False, "listChanged": False},
+                },
+            },
+        }
 
+    # Benachrichtigungen (ohne Antwort-ID) einfach mit 202 bestätigen
+    if method.startswith("notifications/"):
+        return JSONResponse(status_code=202, content={"status": "accepted"})
 
-@mcp.tool()
-def read_basyx_aas(query_id: str = "U-1042") -> dict:
-    """Liest live die echten Shells und Submodels aus Eclipse BaSyx (:8081)."""
-    return tool_read_basyx_aas(query_id)
+    # 2) Liste aller 11 MCP-Tools zurückgeben
+    if method == "tools/list":
+        return {
+            "jsonrpc": "2.0",
+            "id": req_id,
+            "result": {"tools": get_mcp_tool_definitions()},
+        }
 
+    # 3) Ein bestimmtes MCP-Tool ausführen
+    if method == "tools/call":
+        tool_name = params.get("name", "")
+        tool_args = params.get("arguments") or {}
+        output = run_tool_by_name(tool_name, tool_args, default_part="U-1042")
+        return {
+            "jsonrpc": "2.0",
+            "id": req_id,
+            "result": {
+                "content": [
+                    {"type": "text", "text": json.dumps(output, indent=2, ensure_ascii=False)}
+                ],
+                "isError": "error" in output,
+            },
+        }
 
-@mcp.tool()
-def get_dpp(part_id: str) -> dict:
-    """Liefert den vollständigen IDTA-konformen Sensor-DPP inkl. BoM-Zuordnung (IDTA 02011)."""
-    return tool_get_dpp(part_id)
+    # 4) Liste der MCP-Resources (Datenbankschema)
+    if method == "resources/list":
+        return {
+            "jsonrpc": "2.0",
+            "id": req_id,
+            "result": {
+                "resources": [
+                    {
+                        "uri": "supplychain://db/schema",
+                        "name": "Produktionsdatenbank-Schema",
+                        "description": "Tabellen- und Spaltenübersicht für sichere Read-Only-SQL-Abfragen",
+                        "mimeType": "application/json",
+                    }
+                ]
+            },
+        }
 
+    # 5) Inhalt einer MCP-Resource lesen
+    if method == "resources/read":
+        uri = params.get("uri", "")
+        if uri == "supplychain://db/schema":
+            schema_json = json.dumps(tool_get_db_schema(), indent=2, ensure_ascii=False)
+            return {
+                "jsonrpc": "2.0",
+                "id": req_id,
+                "result": {
+                    "contents": [{"uri": uri, "mimeType": "application/json", "text": schema_json}]
+                },
+            }
+        return {
+            "jsonrpc": "2.0",
+            "id": req_id,
+            "error": {"code": -32602, "message": f"Unbekannte Resource: {uri}"},
+        }
 
-@mcp.tool()
-def get_process_window(charg: str = "CH-2610-412") -> dict:
-    """Liest alle DMP-Vorgaben einer Klebstoff-Charge (Ofen, Topfzeit, Anpressdruck, Klebespalt, Haltbarkeit)."""
-    return tool_get_process_window(charg)
-
-
-@mcp.tool()
-def compare_to_window(part_id: str) -> dict:
-    """Prüft ein Bauteil gegen alle DMP- und Schalen-Leim-Grenzwerte (inkl. Decoy-Erkennung)."""
-    return tool_compare_to_window(part_id)
-
-
-@mcp.tool()
-def analyze_bonding_influences(part_id: str) -> dict:
-    """Analysiert gezielt alle Einflüsse beim Leimen der Gehäuseschalen und dem Leim."""
-    return tool_analyze_bonding_influences(part_id)
-
-
-@mcp.tool()
-def trace_backward(part_id: str) -> dict:
-    """Rückwärts-Tracing: Bauteil -> Klebstoff-Charge -> Lieferant -> DMP-Snapshot-Hash."""
-    return tool_trace_backward(part_id)
-
-
-@mcp.tool()
-def trace_forward(charg: str = "CH-2610-412") -> dict:
-    """Vorwärts-Tracing: Findet alle weiteren betroffenen Bauteile aus derselben Klebstoff-Charge."""
-    return tool_trace_forward(charg)
-
-
-@mcp.tool()
-def get_fleet_summary() -> dict:
-    """Gibt eine Gesamtstatistik über alle 5.000 produzierten Bauteile und Fehlerarten zurück."""
-    return tool_get_fleet_summary()
-
-
-@mcp.tool()
-def filter_anomalies(
-    anomaly_type: str = "",
-    charg: str = "",
-    min_temp_below: float = 0.0,
-    max_temp_above: float = 0.0,
-    max_pressure_below: float = 0.0,
-    pot_life_above: int = 0,
-    limit: int = 10,
-) -> dict:
-    """Filtert Bauteile gezielt nach Fehlerart, Charge, Temperatur, Anpressdruck oder Topfzeit."""
-    return tool_filter_anomalies(
-        anomaly_type=anomaly_type,
-        charg=charg,
-        min_temp_below=min_temp_below,
-        max_temp_above=max_temp_above,
-        max_pressure_below=max_pressure_below,
-        pot_life_above=pot_life_above,
-        limit=limit,
-    )
+    return {
+        "jsonrpc": "2.0",
+        "id": req_id,
+        "error": {"code": -32601, "message": f"Unbekannte MCP-Methode: {method}"},
+    }
 
 
 if __name__ == "__main__":
-    print(f"[mcp-server] Starte HTW-AAS-SupplyChain-MCP auf http://{MCP_HOST}:{MCP_PORT} ...")
-    try:
-        # MCP 2.x Standard: Streamable HTTP (/mcp)
-        mcp.run(transport="streamable-http")
-    except Exception:
-        # Fallback für ältere mcp-Versionen: SSE (/sse)
-        mcp.run(transport="sse")
+    print(f"[mcp-server] Starte HTW-AAS-SupplyChain-MCP auf http://{MCP_HOST}:{MCP_PORT}/mcp ...")
+    uvicorn.run(app, host=MCP_HOST, port=MCP_PORT)
