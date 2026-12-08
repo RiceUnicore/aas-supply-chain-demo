@@ -41,6 +41,7 @@ except ImportError:
 # ==============================================================================
 
 MOCK_DB_BASE_URL = os.getenv("MOCK_DB_BASE_URL", "http://127.0.0.1:8001")
+BASYX_URL = os.getenv("BASYX_URL", "http://127.0.0.1:8081").rstrip("/")
 INDEX_HTML_PATH = Path(__file__).parent / "index.html"
 
 # Standard-KI ist Groq Cloud (Key kommt aus .env, Umgebungsvariable oder Web-UI)
@@ -49,16 +50,20 @@ LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://api.groq.com/openai/v1")
 LLM_MODEL = os.getenv("LLM_MODEL", "openai/gpt-oss-120b")
 LLM_API_KEY = os.getenv("LLM_API_KEY", os.getenv("GROQ_API_KEY", ""))
 
-app = FastAPI(title="HTW Core Backend & MCP Agent", version="4.1.0")
+app = FastAPI(title="HTW Core Backend & MCP Agent", version="4.2.0")
 
 # Speichert den Chat-Verlauf getrennt pro Tab (session_id)
 SESSIONS: Dict[str, Dict[str, Any]] = {}
 
-SYSTEM_PROMPT = """Du bist der KI-Qualitäts- und Supply-Chain-Agent der HTW Dresden.
+SYSTEM_PROMPT = """Du bist der KI-Qualitäts- und Supply-Chain-Agent der HTW Dresden (MCP-gestützt).
 Antworte freundlich, präzise und auf Deutsch.
 - Bei Begrüßungen oder Smalltalk antworte einfach locker ohne Tool-Aufruf.
-- Bei Fragen zu Bauteilen (z. B. U-1042, U-1044, U-1099), Klebstoff-Chargen, weiteren Problemen in derselben Charge, Prozessfenstern oder Leim-/Schalen-Einflüssen nutze zwingend deine Tools.
-- Unterscheide klar zwischen echten Grenzwertverletzungen (z. B. U-1042: Ofentemperatur zu niedrig; U-1044: Topfzeit überschritten + Anpressdruck zu niedrig) und harmlosen Decoy-Abweichungen (z. B. Honey-Part U-1099: alle Grenzwerte eingehalten, nur +2 Min Vorwärmzeit -> kein Fehler!).
+- Du darfst mehrere MCP-Tools nacheinander kombinieren (Multi-Step-Analyse):
+  * Für freie Auswertungen über alle 5.000 Bauteile oder 2.000 Chargen rufe erst `get_db_schema` und dann `query_production_db` mit einer sauberen SQLite-`SELECT`-Abfrage auf.
+  * Für Live-Abfragen der echten Verwaltungsschalen nutze `read_basyx_aas`.
+  * Für Fehleranalysen kombiniere bei Bedarf `compare_to_window`, `analyze_bonding_influences`, `trace_backward` und `trace_forward`.
+- Unterscheide strikt zwischen echten Grenzwertverletzungen (z. B. U-1042: Ofentemperatur zu niedrig; U-1044: Topfzeit überschritten + Anpressdruck zu niedrig) und harmlosen Decoy-Abweichungen (z. B. Honey-Part U-1099: alle Grenzwerte eingehalten, nur +2 Min Vorwärmzeit -> kein Fehler!).
+- Nenne bei Fehlerursachen nach Möglichkeit eine kurze Wahrscheinlichkeits-Einschätzung (z. B. 80 % Ofentemperatur unter DMP-Limit, 15 % Sensor-Drift, 5 % Chargenstreuung).
 - Gib im Chat keine rohen JSON-Blöcke aus, sondern fasse die Ergebnisse verständlich zusammen und hebe wichtige Werte **fett** hervor."""
 
 
@@ -582,8 +587,86 @@ def tool_trace_forward(charg: str = "CH-2610-412") -> Dict[str, Any]:
     }
 
 
-# Echte Registrierung im FastMCP-Server (falls mcp-Paket installiert ist)
+def tool_get_db_schema() -> Dict[str, Any]:
+    """Liest das Tabellen-Schema der Produktionsdatenbank aus (hilft dem LLM beim SQL-Schreiben)."""
+    try:
+        with httpx.Client(timeout=4.0) as client:
+            resp = client.get(f"{MOCK_DB_BASE_URL}/erp/schema")
+            if resp.status_code == 200:
+                data = resp.json()
+                data["tool"] = "get_db_schema"
+                return data
+    except Exception:
+        pass
+    return {
+        "tool": "get_db_schema",
+        "error": "Mock-DB nicht erreichbar. Verfügbare Tabellen: erp_materials, erp_batches, htw_production_runs.",
+    }
+
+
+def tool_query_production_db(sql: str) -> Dict[str, Any]:
+    """Führt eine sichere Read-Only-SELECT-Abfrage auf der SQLite-Datenbank aus (max. 50 Zeilen)."""
+    try:
+        with httpx.Client(timeout=6.0) as client:
+            resp = client.post(f"{MOCK_DB_BASE_URL}/erp/query", json={"sql": sql})
+            if resp.status_code == 200:
+                data = resp.json()
+                data["tool"] = "query_production_db"
+                return data
+            return {"tool": "query_production_db", "error": resp.json().get("detail", resp.text)}
+    except Exception as exc:
+        return {"tool": "query_production_db", "error": f"Datenbank-Abfrage fehlgeschlagen: {exc}"}
+
+
+def tool_read_basyx_aas(query_id: str = "U-1042") -> Dict[str, Any]:
+    """Liest live die echten Verwaltungsschalen (Shells & Submodels) aus Eclipse BaSyx (:8081)."""
+    search = query_id.upper().strip()
+    try:
+        with httpx.Client(timeout=4.0) as client:
+            shells_resp = client.get(f"{BASYX_URL}/shells")
+            submodels_resp = client.get(f"{BASYX_URL}/submodels")
+            if shells_resp.status_code != 200:
+                return {"tool": "read_basyx_aas", "error": f"BaSyx antwortet mit Status {shells_resp.status_code}"}
+
+            shells = shells_resp.json().get("result", [])
+            submodels = submodels_resp.json().get("result", []) if submodels_resp.status_code == 200 else []
+
+            # Passende Shells zur Suchanfrage (z. B. U-1042, U-1044, CH-2610-412) finden
+            matched_shells = [
+                s for s in shells
+                if search in s.get("id", "").upper() or search in s.get("idShort", "").upper()
+            ]
+            # Zugehörige Submodels sammeln
+            sm_ids = set()
+            for shell in matched_shells:
+                for ref in shell.get("submodels", []):
+                    for key in ref.get("keys", []):
+                        sm_ids.add(key.get("value"))
+
+            matched_submodels = [sm for sm in submodels if sm.get("id") in sm_ids]
+            return {
+                "tool": "read_basyx_aas",
+                "basyx_url": BASYX_URL,
+                "query": search,
+                "total_shells_in_basyx": len(shells),
+                "matched_shells": [
+                    {"idShort": s.get("idShort"), "id": s.get("id"), "globalAssetId": s.get("assetInformation", {}).get("globalAssetId")}
+                    for s in matched_shells
+                ],
+                "matched_submodels": [
+                    {"idShort": sm.get("idShort"), "id": sm.get("id"), "semanticId": (sm.get("semanticId", {}).get("keys") or [{}])[0].get("value")}
+                    for sm in matched_submodels
+                ],
+            }
+    except Exception as exc:
+        return {"tool": "read_basyx_aas", "error": f"BaSyx unter {BASYX_URL} nicht erreichbar: {exc}"}
+
+
+# Echte Registrierung aller 11 Tools im FastMCP-Server (falls mcp-Paket installiert ist)
 if mcp_server is not None:
+    mcp_server.tool(name="get_db_schema")(tool_get_db_schema)
+    mcp_server.tool(name="query_production_db")(tool_query_production_db)
+    mcp_server.tool(name="read_basyx_aas")(tool_read_basyx_aas)
     mcp_server.tool(name="get_dpp")(tool_get_dpp)
     mcp_server.tool(name="get_process_window")(tool_get_process_window)
     mcp_server.tool(name="compare_to_window")(tool_compare_to_window)
@@ -595,10 +678,13 @@ if mcp_server is not None:
 
 
 # ==============================================================================
-# 6. KI-AGENT (Groq / OpenAI / Ollama + lokaler Regel-Fallback)
+# 6. KI-AGENT (Multi-Step-Loop mit Groq/OpenAI/Ollama + lokaler Regel-Fallback)
 # ==============================================================================
 
 AGENT_TOOLS_SCHEMA = [
+    {"type": "function", "function": {"name": "get_db_schema", "description": "Gibt Tabellen- und Spaltennamen der Produktionsdatenbank zurück (immer vor query_production_db aufrufen).", "parameters": {"type": "object", "properties": {}}}},
+    {"type": "function", "function": {"name": "query_production_db", "description": "Führt eine sichere Read-Only-SELECT-Abfrage (SQLite) über alle 5.000 Bauteile und 2.000 Chargen aus (max. 50 Zeilen).", "parameters": {"type": "object", "properties": {"sql": {"type": "string", "description": "Gültige SQLite SELECT-Abfrage"}}, "required": ["sql"]}}},
+    {"type": "function", "function": {"name": "read_basyx_aas", "description": "Liest live Shells und Submodels direkt aus dem Eclipse BaSyx AAS-Server (:8081).", "parameters": {"type": "object", "properties": {"query_id": {"type": "string", "description": "Bauteil-ID oder Charge, z. B. U-1042, U-1044 oder CH-2610-412"}}, "required": ["query_id"]}}},
     {"type": "function", "function": {"name": "compare_to_window", "description": "Prüft ein Bauteil gegen alle DMP- und Schalen-Leim-Grenzwerte.", "parameters": {"type": "object", "properties": {"part_id": {"type": "string"}}, "required": ["part_id"]}}},
     {"type": "function", "function": {"name": "analyze_bonding_influences", "description": "Prüft alle Einflüsse beim Leimen der Schalen und dem Leim (Anpressdruck, Klebespalt, Topfzeit, offene Zeit, Oberflächenreinheit, Mischverhältnis).", "parameters": {"type": "object", "properties": {"part_id": {"type": "string"}}, "required": ["part_id"]}}},
     {"type": "function", "function": {"name": "get_process_window", "description": "Liest alle DMP-Vorgaben einer Klebstoff-Charge.", "parameters": {"type": "object", "properties": {"charg": {"type": "string"}}, "required": ["charg"]}}},
@@ -611,9 +697,15 @@ AGENT_TOOLS_SCHEMA = [
 
 
 def run_tool_by_name(name: str, args: dict, default_part: str) -> Dict[str, Any]:
-    """Führt das vom LLM angeforderte Tool aus."""
+    """Führt das vom LLM angeforderte MCP-Tool aus."""
     part_id = args.get("part_id", default_part).upper()
 
+    if name == "get_db_schema":
+        return tool_get_db_schema()
+    if name == "query_production_db":
+        return tool_query_production_db(args.get("sql", ""))
+    if name == "read_basyx_aas":
+        return tool_read_basyx_aas(args.get("query_id", part_id))
     if name == "compare_to_window":
         return tool_compare_to_window(part_id)
     if name == "analyze_bonding_influences":
@@ -642,8 +734,12 @@ def run_tool_by_name(name: str, args: dict, default_part: str) -> Dict[str, Any]
     return {"error": f"Unbekanntes Tool: {name}"}
 
 
-def ask_llm_agent(msg: str, part_id: str, session_id: str) -> Optional[Dict[str, Any]]:
-    """Sendet die Anfrage an Groq/OpenAI/Ollama inkl. automatischem Tool-Calling."""
+def ask_llm_agent(msg: str, part_id: str, session_id: str, max_rounds: int = 4) -> Optional[Dict[str, Any]]:
+    """
+    Multi-Step-Agent-Loop:
+    Das LLM darf in bis zu `max_rounds` Schritten nacheinander MCP-Tools aufrufen
+    (z. B. erst Schema -> dann SQL-Query -> dann Bauteil-Detailprüfung), bevor es antwortet.
+    """
     if LLM_PROVIDER == "fallback":
         return None
     if not LLM_API_KEY and LLM_PROVIDER != "ollama":
@@ -658,59 +754,88 @@ def ask_llm_agent(msg: str, part_id: str, session_id: str) -> Optional[Dict[str,
     messages.extend(session["memory"][-6:])
     messages.append({"role": "user", "content": msg})
 
+    steps: List[Dict[str, Any]] = []
+    tool_outputs: Dict[str, Any] = {}
+    tools_used: List[str] = []
+    active_part = part_id
+
     try:
-        with httpx.Client(timeout=30.0) as client:
-            # 1. Anfrage ans LLM: braucht es ein Tool oder antwortet es direkt?
-            resp1 = client.post(
-                f"{LLM_BASE_URL}/chat/completions",
-                headers=headers,
-                json={"model": LLM_MODEL, "messages": messages, "tools": AGENT_TOOLS_SCHEMA, "tool_choice": "auto"},
-            )
-            if resp1.status_code != 200:
-                return {"reply": f"⚠️ **API-Fehler ({LLM_PROVIDER.upper()}):** Code {resp1.status_code}\n`{resp1.text}`", "tool_used": "error", "tool_output": {}, "active_part": part_id}
+        with httpx.Client(timeout=35.0) as client:
+            for round_idx in range(1, max_rounds + 1):
+                # In der letzten Runde zwingen wir das LLM zu einer finalen Antwort (tools=None)
+                allow_tools = (round_idx < max_rounds)
+                payload: Dict[str, Any] = {
+                    "model": LLM_MODEL,
+                    "messages": messages,
+                }
+                if allow_tools:
+                    payload["tools"] = AGENT_TOOLS_SCHEMA
+                    payload["tool_choice"] = "auto"
 
-            choice = resp1.json()["choices"][0]["message"]
-            tool_calls = choice.get("tool_calls", [])
+                resp = client.post(f"{LLM_BASE_URL}/chat/completions", headers=headers, json=payload)
+                if resp.status_code != 200:
+                    return {
+                        "reply": f"⚠️ **API-Fehler ({LLM_PROVIDER.upper()}):** Code {resp.status_code}\n`{resp.text}`",
+                        "tool_used": "error",
+                        "tool_output": tool_outputs,
+                        "steps": steps,
+                        "active_part": active_part,
+                    }
 
-            if not tool_calls:
-                return {"reply": choice.get("content", ""), "tool_used": "Direkter LLM Dialog", "tool_output": {}, "active_part": part_id}
+                choice = resp.json()["choices"][0]["message"]
+                tool_calls = choice.get("tool_calls", []) if allow_tools else []
 
-            # 2. Alle angeforderten Tools ausführen und Ergebnisse ans LLM zurückgeben
-            messages.append(choice)
-            tool_outputs = {}
-            tools_used = []
-            active_part = part_id
+                # Wenn das LLM kein weiteres Tool braucht -> wir haben die finale Antwort!
+                if not tool_calls:
+                    return {
+                        "reply": choice.get("content", ""),
+                        "tool_used": " → ".join(tools_used) if tools_used else "Direkter LLM Dialog",
+                        "tool_output": tool_outputs,
+                        "steps": steps,
+                        "active_part": active_part,
+                    }
 
-            for call in tool_calls:
-                fn_name = call["function"]["name"]
-                fn_args = json.loads(call["function"].get("arguments") or "{}")
-                if "part_id" in fn_args:
-                    active_part = fn_args["part_id"].upper()
+                # Alle Tool-Aufrufe dieser Runde ausführen und in `messages` zurückfüttern
+                messages.append(choice)
+                for call in tool_calls:
+                    fn_name = call["function"]["name"]
+                    fn_args = json.loads(call["function"].get("arguments") or "{}")
+                    if "part_id" in fn_args:
+                        active_part = fn_args["part_id"].upper()
 
-                result = run_tool_by_name(fn_name, fn_args, active_part)
-                tool_outputs[fn_name] = result
-                tools_used.append(fn_name)
-                messages.append({"role": "tool", "tool_call_id": call["id"], "name": fn_name, "content": json.dumps(result)})
+                    result = run_tool_by_name(fn_name, fn_args, active_part)
+                    step_num = len(steps) + 1
+                    steps.append({
+                        "step": step_num,
+                        "tool": fn_name,
+                        "args": fn_args,
+                        "result": result,
+                    })
+                    tool_outputs[f"{step_num}_{fn_name}"] = result
+                    tools_used.append(fn_name)
 
-                if fn_name == "filter_anomalies" and result.get("results"):
-                    active_part = result["results"][0]["part_id"]
+                    messages.append({
+                        "role": "tool",
+                        "tool_call_id": call["id"],
+                        "name": fn_name,
+                        "content": json.dumps(result, ensure_ascii=False),
+                    })
 
-            # 3. Finale verständliche Antwort vom LLM generieren lassen
-            resp2 = client.post(
-                f"{LLM_BASE_URL}/chat/completions",
-                headers=headers,
-                json={"model": LLM_MODEL, "messages": messages, "tools": None},
-            )
-            if resp2.status_code != 200:
-                return {"reply": f"⚠️ **API-Fehler nach Tool-Ausführung:** Code {resp2.status_code}", "tool_used": "error", "tool_output": tool_outputs, "active_part": active_part}
+                    if fn_name == "filter_anomalies" and result.get("results"):
+                        active_part = result["results"][0]["part_id"]
 
-            final_text = resp2.json()["choices"][0]["message"].get("content", "")
-            return {"reply": final_text, "tool_used": " + ".join(tools_used), "tool_output": tool_outputs, "active_part": active_part}
+            return {
+                "reply": "Die Analyse wurde nach maximalen MCP-Schritten abgeschlossen.",
+                "tool_used": " → ".join(tools_used),
+                "tool_output": tool_outputs,
+                "steps": steps,
+                "active_part": active_part,
+            }
 
     except httpx.TimeoutException:
-        return {"reply": "⚠️ **Timeout:** Das LLM hat zu lange gebraucht.", "tool_used": "error", "tool_output": {}, "active_part": part_id}
+        return {"reply": "⚠️ **Timeout:** Das LLM hat zu lange gebraucht.", "tool_used": "error", "tool_output": {}, "steps": steps, "active_part": active_part}
     except Exception as exc:
-        return {"reply": f"⚠️ **Netzwerk-Fehler:** {exc}", "tool_used": "error", "tool_output": {}, "active_part": part_id}
+        return {"reply": f"⚠️ **Netzwerk-Fehler:** {exc}", "tool_used": "error", "tool_output": {}, "steps": steps, "active_part": active_part}
 
 
 def fallback_rule_agent(msg: str, part_id: str) -> Dict[str, Any]:
@@ -821,6 +946,24 @@ def get_settings():
         "model": LLM_MODEL,
         "has_api_key": bool(LLM_API_KEY),
         "db_online": check_mock_db_online(),
+        "mcp_tools_count": len(AGENT_TOOLS_SCHEMA),
+    }
+
+
+@app.get("/api/mcp/tools")
+def api_list_mcp_tools():
+    """Zeigt alle 11 registrierten MCP-Tools inkl. Beschreibung (ideal für Swagger UI / Demo)."""
+    return {
+        "mcp_server_name": "HTW-AAS-SupplyChain-MCP",
+        "tool_count": len(AGENT_TOOLS_SCHEMA),
+        "tools": [
+            {
+                "name": t["function"]["name"],
+                "description": t["function"]["description"],
+                "parameters": t["function"]["parameters"],
+            }
+            for t in AGENT_TOOLS_SCHEMA
+        ],
     }
 
 

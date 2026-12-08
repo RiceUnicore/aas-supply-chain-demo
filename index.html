@@ -709,9 +709,9 @@
                     <button class="chip" onclick="sendQuick('Prüfe U-1042')">🚨 Ofen-Fehler U-1042</button>
                     <button class="chip" onclick="sendQuick('Analysiere alle Leim- und Schalen-Einflüsse bei U-1044')">🧪 Schalen-Leim U-1044</button>
                     <button class="chip" onclick="sendQuick('Gibt es noch weitere Fehlerfälle in derselben Charge?')">🔎 Weitere Teile in Charge</button>
+                    <button class="chip" onclick="sendQuick('Welche 3 Chargen haben in der Datenbank die meisten Fehler beim Anpressdruck oder der Topfzeit?')">🧠 Freie SQL-Analyse</button>
                     <button class="chip" onclick="sendQuick('Prüfe Honey-Part U-1099: Liegt ein Kleber- oder Ofenfehler vor?')">🍯 Honey-Part U-1099</button>
                     <button class="chip" onclick="sendQuick('Zeige alle DMP-Vorgaben für Leim und Schalen-Fügen bei CH-2610-412')">📋 DMP-Vorgaben</button>
-                    <button class="chip" onclick="sendQuick('Statistik über alle Bauteile und Fehlerarten')">📊 5.000er Statistik</button>
                 </div>
                 <div class="input-row">
                     <input type="text" id="inp" class="chat-input" placeholder="Frage stellen (z.B. Warum ist U-1044 ausgefallen?)..." onkeydown="if(event.key==='Enter') sendMsg()">
@@ -1111,10 +1111,13 @@
             saveSessions();
         }
 
-        function appendBotMsg(text, toolStr = '', payload = null) {
+        function appendBotMsg(text, toolStr = '', payload = null, steps = null) {
             const chat = document.getElementById('chat');
             let toolHtml = '';
-            if (toolStr && toolStr !== 'none' && toolStr !== 'error') {
+            if (Array.isArray(steps) && steps.length > 0) {
+                const chainLabel = steps.map(s => `${s.step}. ${s.tool}`).join(' → ');
+                toolHtml = `<details class="drawer"><summary>🔗 MCP-Kette (${steps.length} Schritt${steps.length > 1 ? 'e' : ''}): ${chainLabel}</summary><div class="drawer-content">${JSON.stringify(steps, null, 2)}</div></details>`;
+            } else if (toolStr && toolStr !== 'none' && toolStr !== 'error') {
                 toolHtml = `<details class="drawer"><summary>🛠️ Verwendetes Tool: ${toolStr}</summary><div class="drawer-content">${payload ? JSON.stringify(payload, null, 2) : ''}</div></details>`;
             }
             chat.innerHTML += `<div class="msg-wrapper bot"><div class="avatar bot-av">🤖</div><div class="msg bot">${formatMarkdown(text)}${toolHtml}</div></div>`;
@@ -1156,7 +1159,7 @@
                 });
                 const d = await r.json();
                 document.getElementById(loaderId)?.remove();
-                appendBotMsg(d.reply, d.tool_used, d.tool_output);
+                appendBotMsg(d.reply, d.tool_used, d.tool_output, d.steps);
                 if (d.active_part && d.active_part !== currentPart) {
                     loadDPP(d.active_part);
                 }

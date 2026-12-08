@@ -15,10 +15,12 @@ Was dieses Skript beim Start macht:
 """
 
 import random
+import re
 import sqlite3
 
 import uvicorn
 from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
 
 from aas_models import build_kleber_dmp_aas
 
@@ -236,6 +238,78 @@ def get_summary():
         "anomaly_breakdown": {row["anomaly_type"]: row["cnt"] for row in rows},
         "status": "online",
     }
+
+
+class SqlQueryRequest(BaseModel):
+    sql: str
+
+
+FORBIDDEN_SQL_WORDS = re.compile(
+    r"\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|REPLACE|PRAGMA|ATTACH|DETACH|VACUUM|TRIGGER)\b",
+    re.IGNORECASE,
+)
+
+
+@app.get("/erp/schema")
+def get_db_schema():
+    """Gibt das komplette Datenbankschema zurück, damit MCP/LLM saubere SELECT-Abfragen schreiben können."""
+    return {
+        "database": DB_FILE,
+        "tables": {
+            "erp_materials": {
+                "description": "Klebstoff-Stammdaten (SAP-Format)",
+                "columns": ["matnr (TEXT PK)", "name (TEXT)", "manufacturer (TEXT)"],
+            },
+            "erp_batches": {
+                "description": "2.000 Klebstoff-Chargen mit erlaubtem Aushärte-Temperaturfenster",
+                "columns": ["charg (TEXT PK)", "matnr (TEXT)", "min_temp (REAL)", "max_temp (REAL)", "min_hold (INTEGER)"],
+            },
+            "htw_production_runs": {
+                "description": "5.000+ produzierte Sensoren inkl. Ofen- und Schalen-Leim-Messwerten",
+                "columns": [
+                    "part_id (TEXT PK)", "charg (TEXT)", "run_id (TEXT)",
+                    "htw_oven_min (REAL)", "measured_min (REAL)", "measured_max (REAL)",
+                    "clamping_pressure_bar (REAL, Soll 1.5-3.0)",
+                    "layer_thickness_mm (REAL, Soll 0.15-0.35)",
+                    "pot_life_elapsed_min (INTEGER, max 30)",
+                    "open_assembly_time_min (INTEGER, max 10)",
+                    "surface_clean (INTEGER, 1=OK / 0=verunreinigt)",
+                    "mixing_deviation_pct (REAL, max 3.0)",
+                    "preheating_time_min (INTEGER, Soll 15)",
+                    "ambient_humidity_pct (REAL, max 55.0)",
+                    "anomaly_type (TEXT)", "decoy_deviation_note (TEXT)",
+                ],
+            },
+        },
+        "notes": "Nur SELECT-Abfragen erlaubt. Ergebnisse werden automatisch auf maximal 50 Zeilen begrenzt.",
+    }
+
+
+@app.post("/erp/query")
+def run_readonly_sql(req: SqlQueryRequest):
+    """Führt eine sichere Read-Only-SELECT-Abfrage auf der SQLite-Datenbank aus."""
+    sql = req.sql.strip().rstrip(";")
+
+    # Sicherheitsprüfung 1: Nur SELECT oder WITH erlaubt, keine Mehrfach-Statements
+    if not re.match(r"^(SELECT|WITH)\b", sql, re.IGNORECASE):
+        raise HTTPException(status_code=400, detail="Nur SELECT-Abfragen sind erlaubt.")
+    if ";" in sql or FORBIDDEN_SQL_WORDS.search(sql):
+        raise HTTPException(status_code=400, detail="Schreibende oder unsichere SQL-Befehle sind blockiert.")
+
+    # Sicherheitsprüfung 2: SQLite im echten Read-Only-Modus öffnen
+    try:
+        conn = sqlite3.connect(f"file:{DB_FILE}?mode=ro", uri=True)
+        conn.row_factory = sqlite3.Row
+        rows = conn.execute(sql).fetchmany(50)
+        conn.close()
+        return {
+            "sql": sql,
+            "row_count": len(rows),
+            "truncated_to_50": len(rows) == 50,
+            "rows": [dict(row) for row in rows],
+        }
+    except sqlite3.Error as exc:
+        raise HTTPException(status_code=400, detail=f"SQL-Fehler: {exc}")
 
 
 @app.get("/erp/runs/filter")

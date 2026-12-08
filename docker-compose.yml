@@ -49,3 +49,17 @@ services:
     depends_on:
       - mock-db
       - aas-environment
+
+  mcp-server:
+    build: .
+    command: python mcp_server.py
+    ports:
+      - "8002:8002"
+    environment:
+      - MOCK_DB_BASE_URL=http://mock-db:8001
+      - BASYX_URL=http://aas-environment:8081
+      - MCP_HOST=0.0.0.0
+      - MCP_PORT=8002
+    depends_on:
+      - mock-db
+      - aas-environment
