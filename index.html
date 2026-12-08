@@ -53,15 +53,51 @@
             --left-w: 44%;
         }
 
+        [data-theme="dark"] {
+            --bg-canvas: #0b1120;
+            --bg-surface: #111827;
+            --bg-subtle: #162033;
+            --bg-hover: #1e293b;
+            --bg-code: #070b14;
+
+            --ink-primary: #f1f5f9;
+            --ink-secondary: #cbd5e1;
+            --ink-muted: #94a3b8;
+
+            --brand: #3b82f6;
+            --brand-hover: #2563eb;
+            --brand-soft: rgba(59, 130, 246, 0.14);
+            --brand-border: rgba(59, 130, 246, 0.35);
+
+            --border: #1e293b;
+            --border-strong: #334155;
+
+            --ok: #34d399;
+            --ok-bg: rgba(16, 185, 129, 0.12);
+            --ok-border: rgba(52, 211, 153, 0.3);
+
+            --warn: #fbbf24;
+            --warn-bg: rgba(245, 158, 11, 0.12);
+            --warn-border: rgba(251, 191, 36, 0.3);
+
+            --err: #f87171;
+            --err-bg: rgba(239, 68, 68, 0.12);
+            --err-border: rgba(248, 113, 113, 0.32);
+
+            --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
+            --shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.55);
+        }
+
         * {
             box-sizing: border-box;
             scrollbar-width: thin;
-            scrollbar-color: #cbd5e1 transparent;
+            scrollbar-color: var(--border-strong) transparent;
         }
         *::-webkit-scrollbar { width: 6px; height: 6px; }
         *::-webkit-scrollbar-track { background: transparent; }
-        *::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
-        *::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        *::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
+        *::-webkit-scrollbar-thumb:hover { background: var(--ink-muted); }
 
         body {
             margin: 0;
@@ -814,6 +850,165 @@
             font-weight: 600;
         }
 
+        .icon-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-strong);
+            background: var(--bg-surface);
+            color: var(--ink-primary);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s, color 0.15s;
+            flex-shrink: 0;
+        }
+        .icon-btn:hover {
+            background: var(--bg-hover);
+            border-color: var(--brand);
+            color: var(--brand);
+        }
+
+        /* =====================================================================
+           SEITENLEISTE (FUNKTIONSMENÜ-DRAWER)
+           ===================================================================== */
+        .drawer-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(2px);
+            z-index: 250;
+        }
+        .drawer-backdrop.open { display: block; }
+
+        .drawer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: 330px;
+            max-width: 88vw;
+            background: var(--bg-surface);
+            border-right: 1px solid var(--border);
+            box-shadow: var(--shadow-lg);
+            z-index: 260;
+            display: flex;
+            flex-direction: column;
+            transform: translateX(-100%);
+            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .drawer.open { transform: translateX(0); }
+
+        .drawer-header {
+            height: 58px;
+            padding: 0 18px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+        .drawer-header-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--ink-primary);
+            letter-spacing: -0.01em;
+        }
+        .drawer-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 14px 14px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .drawer-section {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .drawer-section-label {
+            font-size: 10.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--ink-muted);
+            padding: 0 8px 4px;
+        }
+        .drawer-item {
+            width: 100%;
+            border: 1px solid transparent;
+            background: transparent;
+            color: var(--ink-primary);
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 500;
+            padding: 9px 10px;
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            cursor: pointer;
+            text-decoration: none;
+            text-align: left;
+            transition: background 0.14s, border-color 0.14s, color 0.14s;
+        }
+        .drawer-item:hover {
+            background: var(--bg-hover);
+            border-color: var(--border);
+        }
+        .drawer-item.active {
+            background: var(--brand-soft);
+            border-color: var(--brand-border);
+            color: var(--brand);
+            font-weight: 600;
+        }
+        .drawer-item-left {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            min-width: 0;
+        }
+        .drawer-badge {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 10.5px;
+            font-weight: 600;
+            padding: 2px 7px;
+            border-radius: 99px;
+            background: var(--bg-canvas);
+            border: 1px solid var(--border);
+            color: var(--ink-secondary);
+            flex-shrink: 0;
+        }
+        .drawer-badge.err { background: var(--err-bg); border-color: var(--err-border); color: var(--err); }
+        .drawer-badge.warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn); }
+        .drawer-badge.ok { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok); }
+        .drawer-panel {
+            display: none;
+            margin: 4px 4px 2px;
+            padding: 10px;
+            border-radius: var(--radius-sm);
+            background: var(--bg-subtle);
+            border: 1px solid var(--border);
+            font-size: 12px;
+            color: var(--ink-secondary);
+            max-height: 220px;
+            overflow-y: auto;
+        }
+        .drawer-panel.open { display: block; }
+        .drawer-mini-card {
+            padding: 7px 8px;
+            border-radius: 5px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            margin-bottom: 6px;
+        }
+        .drawer-mini-card:last-child { margin-bottom: 0; }
+        .drawer-mini-card strong { color: var(--ink-primary); font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; }
+
         @media (max-width: 920px) {
             .workspace { flex-direction: column; overflow-y: auto; }
             .left-pane, .right-pane { width: 100% !important; min-width: 0; height: auto; }
@@ -825,6 +1020,9 @@
     <!-- KOPFLEISTE -->
     <header class="topbar">
         <div class="brand-group">
+            <button class="icon-btn" id="btn-menu" onclick="toggleDrawer()" aria-label="Funktionsmenü öffnen" title="Menü & Funktionen">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            </button>
             <div class="brand-mark">HTW</div>
             <h1 class="brand-title">AAS Supply Chain Demonstrator</h1>
             <span class="brand-subtitle" id="role-subtitle">HTW-Intern · Vollzugriff (SQL-MCP & TU-DMP)</span>
@@ -834,17 +1032,119 @@
                 <button class="role-btn" id="role-customer" onclick="setRole('customer')">Kunden-Portal</button>
                 <button class="role-btn active" id="role-htw" onclick="setRole('htw')">HTW-Intern</button>
             </div>
-            <a class="btn" id="btn-basyx" href="http://localhost:3000" target="_blank" rel="noopener">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-                BaSyx Web UI
-            </a>
             <div class="status-chip">
                 <span class="status-dot" id="status-dot"></span>
                 <span id="llm-badge">Verbinde...</span>
             </div>
-            <button class="btn btn-primary" onclick="openModal()">KI-Einstellungen</button>
+            <button class="icon-btn" id="btn-theme" onclick="toggleTheme()" aria-label="Dunkelmodus umschalten" title="Hell- / Dunkelmodus">
+                <svg id="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                <svg id="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+            </button>
         </div>
     </header>
+
+    <!-- SEITENLEISTE (SLIDE-OVER FUNKTIONSMENÜ) -->
+    <div class="drawer-backdrop" id="drawer-backdrop" onclick="closeDrawer()"></div>
+    <aside class="drawer" id="drawer" aria-label="Funktionsmenü">
+        <div class="drawer-header">
+            <span class="drawer-header-title">Menü & Funktionen</span>
+            <button class="icon-btn" onclick="closeDrawer()" aria-label="Menü schließen">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+        </div>
+        <div class="drawer-body">
+            <div class="drawer-section">
+                <div class="drawer-section-label">Rollen & Portale</div>
+                <button class="drawer-item" id="drawer-role-htw" onclick="setRole('htw'); closeDrawer();">
+                    <span class="drawer-item-left">HTW-Intern (Experten-Agent)</span>
+                    <span class="drawer-badge">11 Tools</span>
+                </button>
+                <button class="drawer-item" id="drawer-role-customer" onclick="setRole('customer'); closeDrawer();">
+                    <span class="drawer-item-left">Kunden-Portal (Nur DPP)</span>
+                    <span class="drawer-badge">2 Tools</span>
+                </button>
+                <a class="drawer-item" href="/customer" target="_blank" rel="noopener">
+                    <span class="drawer-item-left">Kunden-Portal in neuem Tab</span>
+                    <span class="drawer-badge">/customer</span>
+                </a>
+            </div>
+
+            <div class="drawer-section">
+                <div class="drawer-section-label">Demo-Bauteile (Schnellauswahl)</div>
+                <button class="drawer-item" onclick="loadDPP('U-1042'); closeDrawer();">
+                    <span class="drawer-item-left">U-1042 · Ofen-Untertemperatur</span>
+                    <span class="drawer-badge err">Fehler</span>
+                </button>
+                <button class="drawer-item" onclick="loadDPP('U-1044'); closeDrawer();">
+                    <span class="drawer-item-left">U-1044 · Topfzeit & Anpressdruck</span>
+                    <span class="drawer-badge err">4 Fehler</span>
+                </button>
+                <button class="drawer-item" onclick="loadDPP('U-1099'); closeDrawer();">
+                    <span class="drawer-item-left">U-1099 · Honey-Part (Decoy)</span>
+                    <span class="drawer-badge warn">Decoy</span>
+                </button>
+                <button class="drawer-item" onclick="loadDPP('U-1041'); closeDrawer();">
+                    <span class="drawer-item-left">U-1041 · Referenzbauteil</span>
+                    <span class="drawer-badge ok">OK</span>
+                </button>
+            </div>
+
+            <div class="drawer-section">
+                <div class="drawer-section-label">KI, MCP & Eskalationen</div>
+                <button class="drawer-item" onclick="closeDrawer(); openModal();">
+                    <span class="drawer-item-left">KI-Provider & API-Key</span>
+                    <span class="drawer-badge">Setup</span>
+                </button>
+                <button class="drawer-item" onclick="toggleDrawerPanel('panel-escalations', loadDrawerEscalations)">
+                    <span class="drawer-item-left">RMA-Eskalationen (Kunde → HTW)</span>
+                    <span class="drawer-badge" id="drawer-esc-count">0</span>
+                </button>
+                <div class="drawer-panel" id="panel-escalations">Lade Eskalationen...</div>
+
+                <button class="drawer-item" onclick="toggleDrawerPanel('panel-mcp', loadDrawerMcpTools)">
+                    <span class="drawer-item-left">Aktive MCP-Werkzeuge</span>
+                    <span class="drawer-badge">11</span>
+                </button>
+                <div class="drawer-panel" id="panel-mcp">Lade MCP-Tools...</div>
+            </div>
+
+            <div class="drawer-section" id="drawer-internal-links">
+                <div class="drawer-section-label">Externe Systeme & APIs</div>
+                <a class="drawer-item" id="btn-basyx" href="http://localhost:3000" target="_blank" rel="noopener">
+                    <span class="drawer-item-left">Eclipse BaSyx Web UI</span>
+                    <span class="drawer-badge">:3000</span>
+                </a>
+                <a class="drawer-item" href="http://localhost:8081/swagger-ui.html" target="_blank" rel="noopener">
+                    <span class="drawer-item-left">BaSyx AAS V3 REST API</span>
+                    <span class="drawer-badge">:8081</span>
+                </a>
+                <a class="drawer-item" href="/docs" target="_blank" rel="noopener">
+                    <span class="drawer-item-left">Core Backend Swagger UI</span>
+                    <span class="drawer-badge">/docs</span>
+                </a>
+                <a class="drawer-item" href="http://localhost:8002" target="_blank" rel="noopener">
+                    <span class="drawer-item-left">Standalone MCP-Server</span>
+                    <span class="drawer-badge">:8002</span>
+                </a>
+            </div>
+
+            <div class="drawer-section">
+                <div class="drawer-section-label">Ansicht & Chat</div>
+                <button class="drawer-item" onclick="toggleTheme()">
+                    <span class="drawer-item-left" id="drawer-theme-label">Dunkelmodus aktivieren</span>
+                    <span class="drawer-badge" id="drawer-theme-badge">Hell</span>
+                </button>
+                <button class="drawer-item" onclick="newTab(); closeDrawer();">
+                    <span class="drawer-item-left">Neues Chat-Szenario starten</span>
+                    <span class="drawer-badge">+ Neu</span>
+                </button>
+                <button class="drawer-item" onclick="resetTab(); closeDrawer();">
+                    <span class="drawer-item-left" style="color:var(--err);">Aktuellen Chat zurücksetzen</span>
+                    <span class="drawer-badge err">Reset</span>
+                </button>
+            </div>
+        </div>
+    </aside>
 
     <!-- SUPPLY-CHAIN PROZESSBAND & BAUTEIL-AUSWAHL -->
     <section class="chain-bar" aria-label="Lieferkette und Bauteilauswahl">
@@ -942,16 +1242,18 @@
             <h2>KI-Agent konfigurieren</h2>
             <p>Standardmäßig ist Groq Cloud vorkonfiguriert. Ohne API-Key arbeitet der lokale Regel-Agent.</p>
             <label class="field-label" for="sel-provider">LLM-Provider</label>
-            <select class="field-input" id="sel-provider" onchange="toggleKeyField()">
-                <option value="groq">Groq Cloud (Standard)</option>
+            <select class="field-input" id="sel-provider" onchange="onProviderChange()">
+                <option value="groq">Groq Cloud (Standard · sehr schnell)</option>
+                <option value="gemini">Google Gemini (AI Studio · Free Tier)</option>
+                <option value="openrouter">OpenRouter (DeepSeek / Llama / Claude)</option>
+                <option value="openai">OpenAI (GPT-4o-mini)</option>
+                <option value="ollama">Ollama (Lokal / On-Premise, Port 11434)</option>
                 <option value="fallback">Lokaler Regel-Agent (ohne API-Key)</option>
-                <option value="openai">OpenAI</option>
-                <option value="ollama">Ollama (Lokal, Port 11434)</option>
             </select>
             <div id="key-box">
                 <label class="field-label" for="inp-model">Modellname</label>
                 <input class="field-input" type="text" id="inp-model" value="openai/gpt-oss-120b">
-                <label class="field-label" id="lbl-key" for="inp-key">API-Key (z. B. gsk_...)</label>
+                <label class="field-label" id="lbl-key" for="inp-key">API-Key (z. B. gsk_... oder AIza...)</label>
                 <input class="field-input" type="password" id="inp-key" placeholder="API-Key einfügen">
             </div>
             <div class="modal-actions">
@@ -967,10 +1269,10 @@
            ===================================================================== */
         const WELCOME_HTML = `
             <div class="msg-row bot">
-                <div class="msg-avatar bot">AI</div>
+                <div class="msg-avatar bot">HTW</div>
                 <div class="msg-bubble bot">
                     Bereit für die Rückverfolgbarkeits-Analyse.<br>
-                    Wähle oben ein Bauteil (<code>U-1042</code>, <code>U-1044</code>, <code>U-1099</code>, <code>U-1041</code>) oder starte eine Analyse über die Schnellauswahl unten.
+                    Wähle oben ein Bauteil (<code>U-1042</code>, <code>U-1044</code>, <code>U-1099</code>, <code>U-1041</code>) oder stelle unten direkt deine Frage.
                 </div>
             </div>`;
 
@@ -1331,7 +1633,7 @@
                 const d = await r.json();
                 document.getElementById('sel-provider').value = d.provider;
                 document.getElementById('inp-model').value = d.model;
-                const needsKey = (d.provider === 'groq' || d.provider === 'openai') && !d.has_api_key;
+                const needsKey = ['groq', 'gemini', 'openrouter', 'openai'].includes(d.provider) && !d.has_api_key;
                 if (needsKey) {
                     badge.textContent = `${d.provider.toUpperCase()} · Key fehlt`;
                     dot.style.background = 'var(--warn)';
@@ -1352,6 +1654,23 @@
         function openModal() { document.getElementById('modal').classList.add('open'); }
         function closeModal() { document.getElementById('modal').classList.remove('open'); }
 
+        const PROVIDER_DEFAULTS = {
+            groq: 'openai/gpt-oss-120b',
+            gemini: 'gemini-2.5-flash',
+            openrouter: 'meta-llama/llama-3.3-70b-instruct:free',
+            openai: 'gpt-4o-mini',
+            ollama: 'qwen2.5:7b',
+            fallback: ''
+        };
+
+        function onProviderChange() {
+            const val = document.getElementById('sel-provider').value;
+            if (PROVIDER_DEFAULTS[val] !== undefined) {
+                document.getElementById('inp-model').value = PROVIDER_DEFAULTS[val];
+            }
+            toggleKeyField();
+        }
+
         function toggleKeyField() {
             const val = document.getElementById('sel-provider').value;
             document.getElementById('key-box').style.display = (val !== 'fallback') ? 'block' : 'none';
@@ -1359,6 +1678,99 @@
             document.getElementById('lbl-key').style.display = showKey ? 'block' : 'none';
             document.getElementById('inp-key').style.display = showKey ? 'block' : 'none';
         }
+
+        // --- 4b. DUNKELMODUS & SEITENLEISTE (MENÜ-DRAWER) ---
+        function applyTheme(theme) {
+            const isDark = (theme === 'dark');
+            document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+            localStorage.setItem('htw_theme_v1', isDark ? 'dark' : 'light');
+            document.getElementById('icon-moon').style.display = isDark ? 'none' : 'block';
+            document.getElementById('icon-sun').style.display = isDark ? 'block' : 'none';
+            const lbl = document.getElementById('drawer-theme-label');
+            const bdg = document.getElementById('drawer-theme-badge');
+            if (lbl) lbl.textContent = isDark ? 'Hellmodus aktivieren' : 'Dunkelmodus aktivieren';
+            if (bdg) bdg.textContent = isDark ? 'Dunkel' : 'Hell';
+        }
+
+        function toggleTheme() {
+            const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+            applyTheme(cur === 'dark' ? 'light' : 'dark');
+        }
+
+        function toggleDrawer() {
+            const isOpen = document.getElementById('drawer').classList.toggle('open');
+            document.getElementById('drawer-backdrop').classList.toggle('open', isOpen);
+            if (isOpen) refreshEscalationBadge();
+        }
+
+        function closeDrawer() {
+            document.getElementById('drawer').classList.remove('open');
+            document.getElementById('drawer-backdrop').classList.remove('open');
+        }
+
+        function toggleDrawerPanel(panelId, loaderFn) {
+            const panel = document.getElementById(panelId);
+            const willOpen = !panel.classList.contains('open');
+            panel.classList.toggle('open', willOpen);
+            if (willOpen && typeof loaderFn === 'function') loaderFn(panel);
+        }
+
+        async function refreshEscalationBadge() {
+            const badge = document.getElementById('drawer-esc-count');
+            if (!badge) return;
+            try {
+                const r = await fetch('/api/escalations');
+                if (!r.ok) return;
+                const d = await r.json();
+                badge.textContent = String(d.count || 0);
+                badge.classList.toggle('warn', (d.count || 0) > 0);
+            } catch (_) {}
+        }
+
+        async function loadDrawerEscalations(panel) {
+            try {
+                const r = await fetch('/api/escalations');
+                if (!r.ok) throw new Error('Offline');
+                const d = await r.json();
+                document.getElementById('drawer-esc-count').textContent = String(d.count || 0);
+                if (!d.escalations || d.escalations.length === 0) {
+                    panel.innerHTML = 'Noch keine Kunden-Anfragen an den HTW-Agenten weitergeleitet.';
+                    return;
+                }
+                panel.innerHTML = d.escalations.slice().reverse().map(e => `
+                    <div class="drawer-mini-card">
+                        <strong>${e.ticket_id} · ${e.part_id}</strong><br>
+                        <span>${formatMarkdown(e.customer_question)}</span>
+                    </div>`).join('');
+            } catch (_) {
+                panel.innerHTML = 'Live-Eskalationsliste ist im Backend unter <code>/api/escalations</code> verfügbar.';
+            }
+        }
+
+        async function loadDrawerMcpTools(panel) {
+            const fallbackTools = [
+                'get_db_schema', 'query_production_db', 'read_basyx_aas', 'get_dpp',
+                'get_process_window', 'compare_to_window', 'analyze_bonding_influences',
+                'trace_backward', 'trace_forward', 'get_fleet_summary', 'filter_anomalies'
+            ];
+            try {
+                const r = await fetch('/api/mcp/tools');
+                if (!r.ok) throw new Error('Offline');
+                const d = await r.json();
+                panel.innerHTML = (d.tools || []).map(t => `
+                    <div class="drawer-mini-card">
+                        <strong>${t.name}</strong><br>
+                        <span>${t.description}</span>
+                    </div>`).join('');
+            } catch (_) {
+                panel.innerHTML = fallbackTools.map(name => `
+                    <div class="drawer-mini-card"><strong>${name}</strong></div>`).join('');
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') { closeDrawer(); closeModal(); }
+        });
 
         async function saveConfig() {
             const p = document.getElementById('sel-provider').value;
@@ -1422,7 +1834,10 @@
             const isCust = (role === 'customer');
             document.getElementById('role-customer').classList.toggle('active', isCust);
             document.getElementById('role-htw').classList.toggle('active', !isCust);
-            document.getElementById('btn-basyx').style.display = isCust ? 'none' : 'inline-flex';
+            document.getElementById('drawer-role-customer')?.classList.toggle('active', isCust);
+            document.getElementById('drawer-role-htw')?.classList.toggle('active', !isCust);
+            const internalLinks = document.getElementById('drawer-internal-links');
+            if (internalLinks) internalLinks.style.display = isCust ? 'none' : 'flex';
             document.getElementById('part-search').style.display = isCust ? 'none' : 'inline-block';
             document.getElementById('role-subtitle').textContent = isCust
                 ? 'Kunden-Portal · Nur gelieferter DPP + Weiterleitung an HTW'
@@ -1466,6 +1881,7 @@
                 const d = await r.json();
                 document.getElementById(loaderId)?.remove();
                 appendBotMsg(d.reply, d.tool_used, d.tool_output, d.steps, Boolean(d.escalated_to_htw));
+                if (d.escalated_to_htw) refreshEscalationBadge();
                 if (d.active_part && d.active_part !== currentPart) loadDPP(d.active_part);
             } catch (_) {
                 // Lokale Vorschau-Antwort, falls ohne Backend geöffnet
@@ -1494,11 +1910,13 @@
         }
 
         // Start-Initialisierung
+        applyTheme(localStorage.getItem('htw_theme_v1') || 'light');
         renderTabs();
         document.getElementById('chat').innerHTML = sessions[currentSessionId].html;
         setRole(currentRole);
         loadDPP(sessions[currentSessionId].part || 'U-1042');
         loadConfigStatus();
+        refreshEscalationBadge();
     </script>
 </body>
 </html>

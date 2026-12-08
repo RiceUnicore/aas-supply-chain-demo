@@ -1215,13 +1215,24 @@ def update_settings(config: ConfigRequest):
 
     if config.provider == "groq":
         LLM_BASE_URL = "https://api.groq.com/openai/v1"
+        LLM_MODEL = LLM_MODEL or "openai/gpt-oss-120b"
+        LLM_API_KEY = config.api_key.strip()
+    elif config.provider == "gemini":
+        # Google AI Studio bietet einen offiziellen OpenAI-kompatiblen Endpunkt
+        LLM_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
+        LLM_MODEL = LLM_MODEL or "gemini-2.5-flash"
+        LLM_API_KEY = config.api_key.strip()
+    elif config.provider == "openrouter":
+        LLM_BASE_URL = "https://openrouter.ai/api/v1"
+        LLM_MODEL = LLM_MODEL or "meta-llama/llama-3.3-70b-instruct:free"
         LLM_API_KEY = config.api_key.strip()
     elif config.provider == "openai":
         LLM_BASE_URL = "https://api.openai.com/v1"
+        LLM_MODEL = LLM_MODEL or "gpt-4o-mini"
         LLM_API_KEY = config.api_key.strip()
     elif config.provider == "ollama":
         LLM_BASE_URL = "http://127.0.0.1:11434/v1"
-        LLM_MODEL = LLM_MODEL or "llama3.1"
+        LLM_MODEL = LLM_MODEL or "qwen2.5:7b"
         LLM_API_KEY = "ollama"
     else:
         LLM_API_KEY = ""
