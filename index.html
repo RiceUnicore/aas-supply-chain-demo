@@ -776,6 +776,44 @@
         .field-input:focus { border-color: var(--brand); }
         .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
 
+        .role-switch {
+            display: inline-flex;
+            background: var(--bg-canvas);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-sm);
+            padding: 2px;
+        }
+        .role-btn {
+            border: none;
+            background: transparent;
+            color: var(--ink-secondary);
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 5px 11px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .role-btn.active {
+            background: var(--brand);
+            color: #ffffff;
+        }
+        .escalation-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 8px;
+            padding: 4px 9px;
+            border-radius: 4px;
+            background: var(--warn-bg);
+            border: 1px solid var(--warn-border);
+            color: var(--warn);
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
         @media (max-width: 920px) {
             .workspace { flex-direction: column; overflow-y: auto; }
             .left-pane, .right-pane { width: 100% !important; min-width: 0; height: auto; }
@@ -789,10 +827,14 @@
         <div class="brand-group">
             <div class="brand-mark">HTW</div>
             <h1 class="brand-title">AAS Supply Chain Demonstrator</h1>
-            <span class="brand-subtitle">Cross-Domain Traceability · DMP / DPP / MCP</span>
+            <span class="brand-subtitle" id="role-subtitle">HTW-Intern · Vollzugriff (SQL-MCP & TU-DMP)</span>
         </div>
         <div class="topbar-right">
-            <a class="btn" href="http://localhost:3000" target="_blank" rel="noopener">
+            <div class="role-switch" role="group" aria-label="Rollenansicht wechseln">
+                <button class="role-btn" id="role-customer" onclick="setRole('customer')">Kunden-Portal</button>
+                <button class="role-btn active" id="role-htw" onclick="setRole('htw')">HTW-Intern</button>
+            </div>
+            <a class="btn" id="btn-basyx" href="http://localhost:3000" target="_blank" rel="noopener">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
                 BaSyx Web UI
             </a>
@@ -847,7 +889,7 @@
 
     <!-- ZWEI-SPALTEN-ARBEITSBEREICH -->
     <main class="workspace" id="workspace">
-        <!-- LINKE SPALTE: KI-TRACING-ASSISTENT -->
+        <!-- LINKE SPALTE: KI-TRACING-ASSISTENT (minimalistisch, ohne Vorschlags-Chips) -->
         <section class="left-pane" aria-label="KI-Tracing-Assistent">
             <div class="pane-header">
                 <div class="tabs-row" id="tab-bar"></div>
@@ -858,15 +900,8 @@
             <div id="chat"></div>
 
             <div class="chat-footer">
-                <div class="prompt-chips">
-                    <button class="prompt-chip" onclick="sendQuick('Prüfe U-1042 und nenne mögliche Fehlerursachen mit Wahrscheinlichkeit.')">RMA-Analyse U-1042</button>
-                    <button class="prompt-chip" onclick="sendQuick('Analysiere alle Leim- und Schalen-Einflüsse bei U-1044.')">Schalen-Leimen U-1044</button>
-                    <button class="prompt-chip" onclick="sendQuick('Gibt es in derselben Charge noch weitere betroffene Bauteile?')">Charge weiterverfolgen</button>
-                    <button class="prompt-chip" onclick="sendQuick('Prüfe Honey-Part U-1099: Liegt ein Kleber- oder Ofenfehler vor?')">Honey-Part U-1099</button>
-                    <button class="prompt-chip" onclick="sendQuick('Welche 3 Chargen haben in der Datenbank die meisten Fehler beim Anpressdruck oder der Topfzeit?')">Freie SQL-Auswertung</button>
-                </div>
                 <div class="composer">
-                    <input type="text" id="inp" placeholder="Frage an den MCP-Tracing-Agenten stellen..." onkeydown="if(event.key==='Enter') sendMsg()">
+                    <input type="text" id="inp" placeholder="Frage stellen..." onkeydown="if(event.key==='Enter') sendMsg()">
                     <button id="btn-send" onclick="sendMsg()">Senden</button>
                 </div>
             </div>
@@ -1354,8 +1389,11 @@
             saveSessions();
         }
 
-        function appendBotMsg(text, toolStr = '', payload = null, steps = null) {
+        function appendBotMsg(text, toolStr = '', payload = null, steps = null, escalated = false) {
             const chat = document.getElementById('chat');
+            const escHtml = escalated
+                ? `<div class="escalation-tag">Weitergeleitet an HTW-Qualitätsagent (SQL-MCP & TU-DMP)</div>`
+                : '';
             let traceHtml = '';
             if (Array.isArray(steps) && steps.length > 0) {
                 const chain = steps.map(s => `${s.step}. ${s.tool}`).join(' → ');
@@ -1363,19 +1401,35 @@
             } else if (toolStr && toolStr !== 'none' && toolStr !== 'error') {
                 traceHtml = `<details class="mcp-trace"><summary>MCP-Tool: ${toolStr}</summary><div class="mcp-trace-body">${payload ? JSON.stringify(payload, null, 2) : ''}</div></details>`;
             }
+            const avLabel = (currentRole === 'customer') ? 'CS' : 'HTW';
             chat.insertAdjacentHTML('beforeend', `
                 <div class="msg-row bot">
-                    <div class="msg-avatar bot">AI</div>
-                    <div class="msg-bubble bot">${formatMarkdown(text)}${traceHtml}</div>
+                    <div class="msg-avatar bot">${avLabel}</div>
+                    <div class="msg-bubble bot">${escHtml}${formatMarkdown(text)}${traceHtml}</div>
                 </div>`);
             chat.scrollTop = chat.scrollHeight;
             sessions[currentSessionId].html = chat.innerHTML;
             saveSessions();
         }
 
-        function sendQuick(text) {
-            document.getElementById('inp').value = text;
-            sendMsg();
+        // --- 6. ROLLEN-UMSCHALTUNG (Kunden-Portal <-> HTW-Intern) ---
+        let currentRole = (window.location.pathname.includes('/customer') || new URLSearchParams(window.location.search).get('role') === 'customer')
+            ? 'customer'
+            : 'htw';
+
+        function setRole(role) {
+            currentRole = role;
+            const isCust = (role === 'customer');
+            document.getElementById('role-customer').classList.toggle('active', isCust);
+            document.getElementById('role-htw').classList.toggle('active', !isCust);
+            document.getElementById('btn-basyx').style.display = isCust ? 'none' : 'inline-flex';
+            document.getElementById('part-search').style.display = isCust ? 'none' : 'inline-block';
+            document.getElementById('role-subtitle').textContent = isCust
+                ? 'Kunden-Portal · Nur gelieferter DPP + Weiterleitung an HTW'
+                : 'HTW-Intern · Vollzugriff (SQL-MCP & TU-DMP)';
+            document.getElementById('inp').placeholder = isCust
+                ? 'Frage zu Ihrem gelieferten Produktpass stellen...'
+                : 'Interne Frage (RMA, Charge, SQL-Analyse, BaSyx) stellen...';
         }
 
         async function sendMsg() {
@@ -1390,38 +1444,48 @@
 
             const chat = document.getElementById('chat');
             const loaderId = 'loader-' + Date.now();
+            const loaderText = (currentRole === 'customer') ? 'Prüfe Produktpass' : 'Analysiere über MCP';
             chat.insertAdjacentHTML('beforeend', `
                 <div class="msg-row bot" id="${loaderId}">
-                    <div class="msg-avatar bot">AI</div>
-                    <div class="msg-bubble bot"><span class="typing">Analysiere über MCP <span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></span></div>
+                    <div class="msg-avatar bot">${currentRole === 'customer' ? 'CS' : 'HTW'}</div>
+                    <div class="msg-bubble bot"><span class="typing">${loaderText} <span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></span></div>
                 </div>`);
             chat.scrollTop = chat.scrollHeight;
 
             try {
                 const r = await fetch('/api/chat', {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ message: text, part_id: currentPart, session_id: currentSessionId })
+                    body: JSON.stringify({
+                        message: text,
+                        part_id: currentPart,
+                        session_id: currentSessionId,
+                        role: currentRole
+                    })
                 });
                 if (!r.ok) throw new Error('Offline');
                 const d = await r.json();
                 document.getElementById(loaderId)?.remove();
-                appendBotMsg(d.reply, d.tool_used, d.tool_output, d.steps);
+                appendBotMsg(d.reply, d.tool_used, d.tool_output, d.steps, Boolean(d.escalated_to_htw));
                 if (d.active_part && d.active_part !== currentPart) loadDPP(d.active_part);
             } catch (_) {
                 // Lokale Vorschau-Antwort, falls ohne Backend geöffnet
                 document.getElementById(loaderId)?.remove();
-                const lower = text.toLowerCase();
-                if (lower.includes('u-1044')) {
-                    loadDPP('U-1044');
-                    appendBotMsg('**Diagnose `U-1044` (Charge `CH-2610-412`):** Ofentemperatur war optimal (**171.5–178.2 °C**), aber beim Schalen-Leimen wurden **4 Grenzwerte verletzt**: Leim-Topfzeit **38 Min** (max. 30 Min), offene Wartezeit **13 Min** (max. 10 Min), Anpressdruck **1.1 bar** (Soll 1.5–3.0 bar) und Klebespalt **0.44 mm** (Soll 0.15–0.35 mm).\n\n**Wahrscheinlichkeiten:** **85 %** angeliert verarbeiteter Leim + mangelnder Fügedruck, **10 %** Dosierfehler, **5 %** Sensor-Drift.', 'analyze_bonding_influences', DEMO_DPPS['U-1044'].summaryKpis, [{ step: 1, tool: 'analyze_bonding_influences', args: { part_id: 'U-1044' } }]);
-                } else if (lower.includes('u-1099')) {
-                    loadDPP('U-1099');
-                    appendBotMsg('**Diagnose Honey-Part `U-1099`:** Alle Ofen- und Schalen-Leim-Grenzwerte sind **vollständig eingehalten** (`166.4–183.8 °C`, Druck `2.1 bar`, Topfzeit `19 Min`). Die +2 Min längere Vorwärmzeit (`17 Min`) ist eine **harmlose Decoy-Abweichung** und **nicht** Ursache eines Feldausfalls.', 'compare_to_window', DEMO_DPPS['U-1099'].summaryKpis, [{ step: 1, tool: 'compare_to_window', args: { part_id: 'U-1099' } }]);
-                } else if (lower.includes('charge') || lower.includes('weitere')) {
-                    appendBotMsg('**Vorwärts-Tracing Charge `CH-2610-412`:** Insgesamt **6 Bauteile** gefunden — davon auffällig: **`U-1042`** (Ofen-Untertemperatur), **`U-1044`** (Topfzeit & Anpressdruck beim Schalen-Leimen), **`U-1099`** (harmloses Honey-Part) und **`U-14014`**.', 'trace_forward', { charg: 'CH-2610-412', total: 6 }, [{ step: 1, tool: 'trace_backward', args: { part_id: currentPart } }, { step: 2, tool: 'trace_forward', args: { charg: 'CH-2610-412' } }]);
+                if (currentRole === 'customer') {
+                    appendBotMsg(
+                        'Im gelieferten Produktpass wurden keine direkten Fehler gefunden — Ihre Anfrage wurde automatisch als Ticket **`RMA-001`** an den **HTW-Qualitätsagenten** weitergeleitet.\n\n**Rückmeldung HTW Dresden:** Alle Grenzwerte der Charge `CH-2610-412` wurden intern per SQL & TU-DMP geprüft.',
+                        'read_customer_dpp → escalate_to_htw_agent',
+                        {},
+                        [{ step: 1, tool: 'read_customer_dpp', args: { part_id: currentPart } }, { step: 2, tool: 'escalate_to_htw_agent', args: { part_id: currentPart } }],
+                        true
+                    );
                 } else {
-                    loadDPP('U-1042');
-                    appendBotMsg('**Diagnose `U-1042` (Charge `CH-2610-412`):** Im Aushärteofen fiel die Temperatur auf **161.2 °C** (unter DMP-Limit **165.0 °C**, aber über HTW-Ausschussgrenze **160.0 °C**). Alle Schalen-Leim-Parameter waren unauffällig.\n\n**Wahrscheinlichkeiten:** **80 %** unvollständige Epoxid-Vernetzung durch Ofen-Temperaturabfall, **15 %** Temperatursensor-Drift, **5 %** Chargenstreuung.', 'compare_to_window', DEMO_DPPS['U-1042'].summaryKpis, [{ step: 1, tool: 'compare_to_window', args: { part_id: 'U-1042' } }]);
+                    appendBotMsg(
+                        `**Interne HTW-Analyse (${currentPart}):** Alle 11 MCP-Tools (inkl. Read-Only SQL & BaSyx) sind im Live-Backend unter \`http://localhost:8090\` aktiv.`,
+                        'compare_to_window',
+                        DEMO_DPPS[currentPart]?.summaryKpis || {},
+                        [{ step: 1, tool: 'compare_to_window', args: { part_id: currentPart } }],
+                        false
+                    );
                 }
             } finally {
                 btn.disabled = false;
@@ -1432,6 +1496,7 @@
         // Start-Initialisierung
         renderTabs();
         document.getElementById('chat').innerHTML = sessions[currentSessionId].html;
+        setRole(currentRole);
         loadDPP(sessions[currentSessionId].part || 'U-1042');
         loadConfigStatus();
     </script>

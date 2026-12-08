@@ -55,7 +55,10 @@ app = FastAPI(title="HTW Core Backend & MCP Agent", version="4.2.0")
 # Speichert den Chat-Verlauf getrennt pro Tab (session_id)
 SESSIONS: Dict[str, Dict[str, Any]] = {}
 
-SYSTEM_PROMPT = """Du bist der KI-Qualitäts- und Supply-Chain-Agent der HTW Dresden (MCP-gestützt).
+# Protokolliert Kunden-Eskalationen (Kunden-Chatbot -> HTW-Chatbot)
+HTW_ESCALATIONS: List[Dict[str, Any]] = []
+
+SYSTEM_PROMPT = """Du bist der interne KI-Qualitäts- und Supply-Chain-Agent der HTW Dresden (MCP-gestützt).
 Antworte freundlich, präzise und auf Deutsch.
 - Bei Begrüßungen oder Smalltalk antworte einfach locker ohne Tool-Aufruf.
 - Du darfst mehrere MCP-Tools nacheinander kombinieren (Multi-Step-Analyse):
@@ -65,6 +68,15 @@ Antworte freundlich, präzise und auf Deutsch.
 - Unterscheide strikt zwischen echten Grenzwertverletzungen (z. B. U-1042: Ofentemperatur zu niedrig; U-1044: Topfzeit überschritten + Anpressdruck zu niedrig) und harmlosen Decoy-Abweichungen (z. B. Honey-Part U-1099: alle Grenzwerte eingehalten, nur +2 Min Vorwärmzeit -> kein Fehler!).
 - Nenne bei Fehlerursachen nach Möglichkeit eine kurze Wahrscheinlichkeits-Einschätzung (z. B. 80 % Ofentemperatur unter DMP-Limit, 15 % Sensor-Drift, 5 % Chargenstreuung).
 - Gib im Chat keine rohen JSON-Blöcke aus, sondern fasse die Ergebnisse verständlich zusammen und hebe wichtige Werte **fett** hervor."""
+
+CUSTOMER_SYSTEM_PROMPT = """Du bist der Kunden-Support-Chatbot für gelieferte Sensoren der HTW Dresden.
+WICHTIGE SICHERHEITSREGEL: Du hast KEINEN direkten Zugriff auf die interne HTW-Datenbank oder interne TU-Daten.
+Du darfst ausschließlich:
+1. Mit `read_customer_dpp` den mitgelieferten Digitalen Produktpass (DPP) dieses einen Kunden-Bauteils prüfen.
+2. Mit `escalate_to_htw_agent` eine RMA-Anfrage an den internen HTW-Qualitätsagenten weiterleiten, WENN:
+   - im gelieferten DPP kein Fehler sichtbar ist (z. B. bei Honey-Part U-1099) und der Kunde trotzdem ein Problem meldet, ODER
+   - der Kunde nach weiteren betroffenen Bauteilen derselben Charge oder tieferen Produktions-/Lieferantendaten fragt.
+Antworte auf Deutsch, höflich, präzise und gib keine rohen JSON-Blöcke oder internen Betriebsgeheimnisse aus."""
 
 
 # ==============================================================================
@@ -914,6 +926,221 @@ def fallback_rule_agent(msg: str, part_id: str) -> Dict[str, Any]:
 
 
 # ==============================================================================
+# 6b. KUNDEN-CHATBOT (Eingeschränkte Rechte: nur eigener DPP + Weiterleitung an HTW)
+# ==============================================================================
+
+CUSTOMER_TOOLS_SCHEMA = [
+    {
+        "type": "function",
+        "function": {
+            "name": "read_customer_dpp",
+            "description": "Liest ausschließlich den mitgelieferten Digitalen Produktpass (DPP) dieses einzelnen Kunden-Bauteils (kein Datenbank-Vollzugriff).",
+            "parameters": {
+                "type": "object",
+                "properties": {"part_id": {"type": "string"}},
+                "required": ["part_id"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "escalate_to_htw_agent",
+            "description": "Leitet eine RMA- oder Tiefenprüfungs-Anfrage an den internen HTW-Qualitätsagenten weiter (z. B. wenn im DPP kein Fehler sichtbar ist oder weitere Teile derselben Charge geprüft werden sollen).",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "part_id": {"type": "string"},
+                    "customer_question": {"type": "string"},
+                },
+                "required": ["part_id", "customer_question"],
+            },
+        },
+    },
+]
+
+
+def tool_read_customer_dpp(part_id: str) -> Dict[str, Any]:
+    """Kunden-Ansicht des DPP: enthält nur die eigenen Produktpass-Daten, keine internen HTW-Statistiken."""
+    dpp = build_dpp_aas(part_id)
+    k = dpp["summaryKpis"]
+    return {
+        "tool": "read_customer_dpp",
+        "part_id": k["partId"],
+        "adhesive_batch_charg": k["batchCharg"],
+        "measured_oven_temp_c": k["measuredRangeC"],
+        "allowed_dmp_window_c": k["allowedWindowC"],
+        "clamping_pressure_bar": k["clampingPressureBar"],
+        "pot_life_elapsed_min": k["potLifeElapsedMin"],
+        "dmp_compliant": k["dmpCompliant"],
+        "visible_violations": k["violations"],
+    }
+
+
+def tool_escalate_to_htw_agent(part_id: str, customer_question: str) -> Dict[str, Any]:
+    """
+    Agent-to-Agent Weiterleitung:
+    Der Kunden-Chatbot ruft hierüber den internen HTW-Chatbot auf, der vollen MCP-Zugriff
+    auf die 5.000er SQL-Datenbank, BaSyx und die TU-DMPs hat.
+    """
+    part_clean = part_id.upper().strip()
+    htw_prompt = (
+        f"[Kunden-Eskalation für Bauteil {part_clean}] "
+        f"Kundenfrage: {customer_question}. "
+        f"Prüfe intern alle Produktions-, Schalen-Leim-, Chargen- und TU-DMP-Daten und formuliere "
+        f"eine klare, kundenfreundliche Rückmeldung (ohne interne Ausschussquoten oder geheime Lieferanten-Rohstoffe)."
+    )
+
+    # Internen HTW-Agenten (Groq oder Fallback) befragen
+    htw_res = ask_llm_agent(htw_prompt, part_clean, session_id=f"htw_escalation_{part_clean}")
+    if not htw_res or htw_res.get("tool_used") == "error":
+        htw_res = fallback_rule_agent(customer_question.lower() + f" {part_clean.lower()}", part_clean)
+
+    ticket = {
+        "ticket_id": f"RMA-{len(HTW_ESCALATIONS) + 1:03d}",
+        "part_id": part_clean,
+        "customer_question": customer_question,
+        "htw_tools_used": htw_res.get("tool_used", "none"),
+        "htw_reply": htw_res.get("reply", ""),
+    }
+    HTW_ESCALATIONS.append(ticket)
+
+    return {
+        "tool": "escalate_to_htw_agent",
+        "ticket_id": ticket["ticket_id"],
+        "escalated_to": "HTW-Qualitätsagent (Vollzugriff: SQL-MCP + BaSyx + TU-DMP)",
+        "htw_tools_used": ticket["htw_tools_used"],
+        "htw_steps": htw_res.get("steps", []),
+        "htw_answer_for_customer": ticket["htw_reply"],
+    }
+
+
+def fallback_customer_agent(msg: str, part_id: str) -> Dict[str, Any]:
+    """Lokaler Kunden-Fallback (ohne API-Key): prüft erst eigenen DPP, eskaliert sonst automatisch an HTW."""
+    dpp_view = tool_read_customer_dpp(part_id)
+    steps: List[Dict[str, Any]] = [
+        {"step": 1, "tool": "read_customer_dpp", "args": {"part_id": part_id}, "result": dpp_view}
+    ]
+
+    wants_deep_check = any(w in msg for w in ["weitere", "charge", "andere", "datenbank", "tu", "lieferant", "tief", "prüf", "fehler", "warum"])
+
+    # Wenn im DPP bereits klare Fehler stehen UND nicht nach weiteren Teilen/DB gefragt wurde -> direkt antworten
+    if not dpp_view["dmp_compliant"] and not any(w in msg for w in ["weitere", "andere", "charge"]):
+        v_str = "; ".join(dpp_view["visible_violations"])
+        return {
+            "reply": (
+                f"**Auswertung Ihres gelieferten Produktpasses (`{part_id}`):**\n"
+                f"Im DPP wurde bereits eine Abweichung festgestellt: **{v_str}**.\n"
+                f"Sie können direkt eine RMA-Reklamation auslösen oder nachfragen, ob weitere Teile Ihrer Charge **`{dpp_view['adhesive_batch_charg']}`** betroffen sind (dann leite ich an die HTW weiter)."
+            ),
+            "tool_used": "read_customer_dpp",
+            "tool_output": dpp_view,
+            "steps": steps,
+            "escalated_to_htw": False,
+            "active_part": part_id,
+        }
+
+    # Im DPP ist kein Fehler sichtbar (z. B. Honey-Part U-1099) ODER der Kunde will Chargen-/DB-Prüfung -> Weiterleitung an HTW!
+    if dpp_view["dmp_compliant"] or wants_deep_check:
+        esc = tool_escalate_to_htw_agent(part_id, msg)
+        steps.append({"step": 2, "tool": "escalate_to_htw_agent", "args": {"part_id": part_id}, "result": esc})
+        return {
+            "reply": (
+                f"Im gelieferten Produktpass (`{part_id}`) wurden keine direkten Fehler gefunden — daher wurde Ihre Anfrage automatisch als Ticket **`{esc['ticket_id']}`** an den **HTW-Qualitätsagenten** weitergeleitet.\n\n"
+                f"**Rückmeldung der HTW Dresden:**\n{esc['htw_answer_for_customer']}"
+            ),
+            "tool_used": "read_customer_dpp → escalate_to_htw_agent",
+            "tool_output": {"customer_dpp": dpp_view, "htw_escalation": esc},
+            "steps": steps,
+            "escalated_to_htw": True,
+            "active_part": part_id,
+        }
+
+    return {
+        "reply": f"Ich bin Ihr Kunden-Assistent für Bauteil **`{part_id}`**. Stellen Sie mir eine Frage zum Produktpass oder zu einem möglichen Fehlerfall.",
+        "tool_used": "none",
+        "tool_output": {},
+        "steps": [],
+        "escalated_to_htw": False,
+        "active_part": part_id,
+    }
+
+
+def ask_customer_agent(msg: str, part_id: str, session_id: str) -> Dict[str, Any]:
+    """Kunden-Chatbot mit strikt begrenzten Rechten (nur read_customer_dpp & escalate_to_htw_agent)."""
+    if LLM_PROVIDER == "fallback" or (not LLM_API_KEY and LLM_PROVIDER != "ollama"):
+        return fallback_customer_agent(msg, part_id)
+
+    session = SESSIONS.setdefault(session_id, {"memory": [], "active_part": part_id})
+    headers = {"Content-Type": "application/json"}
+    if LLM_PROVIDER != "ollama":
+        headers["Authorization"] = f"Bearer {LLM_API_KEY}"
+
+    messages = [{"role": "system", "content": CUSTOMER_SYSTEM_PROMPT + f"\nGeliefertes Kunden-Bauteil: {part_id}"}]
+    messages.extend(session["memory"][-6:])
+    messages.append({"role": "user", "content": msg})
+
+    steps: List[Dict[str, Any]] = []
+    tool_outputs: Dict[str, Any] = {}
+    tools_used: List[str] = []
+    escalated = False
+
+    try:
+        with httpx.Client(timeout=45.0) as client:
+            for round_idx in range(1, 4):
+                allow_tools = (round_idx < 3)
+                payload: Dict[str, Any] = {"model": LLM_MODEL, "messages": messages}
+                if allow_tools:
+                    payload["tools"] = CUSTOMER_TOOLS_SCHEMA
+                    payload["tool_choice"] = "auto"
+
+                resp = client.post(f"{LLM_BASE_URL}/chat/completions", headers=headers, json=payload)
+                if resp.status_code != 200:
+                    return fallback_customer_agent(msg, part_id)
+
+                choice = resp.json()["choices"][0]["message"]
+                tool_calls = choice.get("tool_calls", []) if allow_tools else []
+                if not tool_calls:
+                    return {
+                        "reply": choice.get("content", ""),
+                        "tool_used": " → ".join(tools_used) if tools_used else "Kunden-Dialog",
+                        "tool_output": tool_outputs,
+                        "steps": steps,
+                        "escalated_to_htw": escalated,
+                        "active_part": part_id,
+                    }
+
+                messages.append(choice)
+                for call in tool_calls:
+                    fn_name = call["function"]["name"]
+                    fn_args = json.loads(call["function"].get("arguments") or "{}")
+                    pid = fn_args.get("part_id", part_id).upper()
+
+                    if fn_name == "read_customer_dpp":
+                        result = tool_read_customer_dpp(pid)
+                    elif fn_name == "escalate_to_htw_agent":
+                        escalated = True
+                        result = tool_escalate_to_htw_agent(pid, fn_args.get("customer_question", msg))
+                    else:
+                        result = {"error": "Zugriff verweigert: Dieses Tool ist für Kunden gesperrt."}
+
+                    step_num = len(steps) + 1
+                    steps.append({"step": step_num, "tool": fn_name, "args": fn_args, "result": result})
+                    tool_outputs[f"{step_num}_{fn_name}"] = result
+                    tools_used.append(fn_name)
+                    messages.append({
+                        "role": "tool",
+                        "tool_call_id": call["id"],
+                        "name": fn_name,
+                        "content": json.dumps(result, ensure_ascii=False),
+                    })
+
+        return fallback_customer_agent(msg, part_id)
+    except Exception:
+        return fallback_customer_agent(msg, part_id)
+
+
+# ==============================================================================
 # 7. FASTAPI WEB-ENDPUNKTE
 # ==============================================================================
 
@@ -921,6 +1148,7 @@ class ChatRequest(BaseModel):
     message: str
     part_id: str = "U-1042"
     session_id: str = "default"
+    role: str = "htw"  # "customer" (Kunden-Portal) oder "htw" (HTW-Intern)
 
 
 class ConfigRequest(BaseModel):
@@ -935,8 +1163,20 @@ class ResetRequest(BaseModel):
 
 @app.get("/", response_class=HTMLResponse)
 def serve_ui():
-    """Liefert unsere Weboberfläche aus `index.html` aus."""
+    """Liefert unsere Weboberfläche (HTW-Intern + Umschalter zum Kunden-Portal) aus."""
     return INDEX_HTML_PATH.read_text(encoding="utf-8")
+
+
+@app.get("/customer", response_class=HTMLResponse)
+def serve_customer_ui():
+    """Direktlink ins Kunden-Portal (öffnet automatisch im Kunden-Modus)."""
+    return INDEX_HTML_PATH.read_text(encoding="utf-8")
+
+
+@app.get("/api/escalations")
+def api_get_escalations():
+    """Zeigt alle Weiterleitungen vom Kunden-Chatbot an den HTW-Chatbot."""
+    return {"count": len(HTW_ESCALATIONS), "escalations": HTW_ESCALATIONS[-20:]}
 
 
 @app.get("/api/settings")
@@ -1025,7 +1265,8 @@ def api_reset(req: ResetRequest):
 
 @app.post("/api/chat")
 def api_chat(req: ChatRequest):
-    session = SESSIONS.setdefault(req.session_id, {"memory": [], "active_part": req.part_id})
+    session_key = f"{req.role}:{req.session_id}"
+    session = SESSIONS.setdefault(session_key, {"memory": [], "active_part": req.part_id})
     msg_lower = req.message.lower()
 
     # Falls im Text eine Bauteilnummer (z. B. U-1044) steht, direkt darauf wechseln
@@ -1033,7 +1274,16 @@ def api_chat(req: ChatRequest):
     active_part = match.group(0).upper() if match else (req.part_id.upper() or session["active_part"])
 
     try:
-        llm_reply = ask_llm_agent(msg_lower, active_part, req.session_id)
+        # Rolle "customer": strikt begrenzter Kunden-Chatbot (nur eigener DPP + Weiterleitung an HTW)
+        if req.role == "customer":
+            cust_reply = ask_customer_agent(msg_lower, active_part, session_key)
+            session["active_part"] = cust_reply["active_part"]
+            session["memory"].append({"role": "user", "content": msg_lower})
+            session["memory"].append({"role": "assistant", "content": cust_reply["reply"]})
+            return cust_reply
+
+        # Rolle "htw": interner HTW-Chatbot mit allen 11 MCP-Tools (inkl. Read-Only SQL & BaSyx)
+        llm_reply = ask_llm_agent(msg_lower, active_part, session_key)
         if llm_reply:
             if llm_reply.get("tool_used") != "error":
                 session["active_part"] = llm_reply["active_part"]

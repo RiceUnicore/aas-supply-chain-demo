@@ -75,7 +75,41 @@ Damit das LLM niemals Daten löschen oder verändern kann, ist `POST /erp/query`
 
 ---
 
-## 5. Starten & Ausprobieren (PowerShell / Terminal)
+## 5. Zwei-Agenten-Architektur: Kunden-Portal ↔ HTW-Intern
+
+In der realen Lieferkette hat ein **Kunde** keinen direkten Zugriff auf interne Produktionsdatenbanken (ERP/SQL) oder Rohdaten der TU Dresden – er erhält mit der Lieferung nur den **Digitalen Produktpass (DPP)** seines Sensors und den zugehörigen **Kleber-DMP**.
+
+Deshalb trennt `core_backend.py` strikt zwischen zwei Rollen (`role: "customer"` vs. `role: "htw"`):
+
+```mermaid
+sequenceDiagram
+  actor K as Kunde
+  participant UI as Web-UI (/customer)
+  participant CA as Kunden-Agent (nur 2 Tools!)
+  participant HA as HTW-Agent (11 MCP-Tools)
+  participant DB as HTW-ERP & TU-DMP
+
+  K->>UI: "Ist mein Sensor U-1099 wirklich in Ordnung?"
+  UI->>CA: POST /api/chat (role="customer")
+  CA->>CA: Tool 1: read_customer_dpp("U-1099")
+  Note over CA: Kein Fehler im DPP sichtbar & kein SQL-Zugriff!
+  CA->>HA: Tool 2: escalate_to_htw_agent("U-1099", Frage)
+  HA->>DB: Multi-Step-Analyse (SQL / BaSyx / Charge / DMP)
+  DB-->>HA: Prüfergebnis & Chargen-Abgleich
+  HA-->>CA: Redigierte, kundensichere Zusammenfassung + Ticket RMA-xxx
+  CA-->>UI: Antwort inkl. Eskalations-Badge an den Kunden
+```
+
+### Warum ist diese Trennung im Code so sauber gelöst?
+1. **Strikte Tool-Begrenzung im Code (nicht nur im Prompt):** Der Kunden-Agent (`ask_customer_agent`) bekommt technisch **ausschließlich** zwei Werkzeuge:
+   * `read_customer_dpp(part_id)`: Liest nur den gelieferten Sensor-DPP & den verknüpften Kleber-DMP.
+   * `escalate_to_htw_agent(part_id, customer_question)`: Erstellt ein `RMA-xxx`-Ticket und leitet die Anfrage intern an den HTW-Agenten weiter.
+2. **Kein Datenleck:** Der Kunden-Agent kann selbst bei Prompt-Injection kein SQL ausführen, weil `query_production_db` in seiner Tool-Liste schlicht nicht existiert.
+3. **Eine einzige Web-App statt zwei Websites:** Über den Umschalter **`Kunden-Portal` | `HTW-Intern`** oben rechts (oder direkt per URL `http://localhost:8090/customer` in einem zweiten Browser-Tab) lassen sich beide Ansichten parallel vorführen. Alle eskalierten Anfragen sind zusätzlich unter `GET /api/escalations` einsehbar.
+
+---
+
+## 6. Starten & Ausprobieren (PowerShell / Terminal)
 
 ```powershell
 git fetch origin
@@ -90,15 +124,18 @@ docker compose up --build
 ### Dienste & URLs nach dem Start
 | Dienst | URL | Beschreibung |
 |---|---|---|
-| **Web-Chatbot & DPP-Inspector** | http://localhost:8090 | Chat + visuelle Schalen-Leim-Übersicht + AAS JSON |
+| **Web-Chatbot (HTW-Intern)** | http://localhost:8090 | Interner Experten-Agent (11 MCP-Tools) + DPP-Inspector |
+| **Web-Chatbot (Kunden-Portal)** | http://localhost:8090/customer | Direkter Einstieg in die Kundenansicht (nur DPP + HTW-Eskalation) |
+| **Eskalations-Log (JSON)** | http://localhost:8090/api/escalations | Alle vom Kunden-Agenten an die HTW weitergeleiteten `RMA`-Tickets |
 | **Core Swagger UI (inkl. `/api/mcp/tools`)** | http://localhost:8090/docs | Alle REST- & MCP-Tool-Übersichten |
 | **Standalone MCP-Server** | http://localhost:8002/mcp | Offener MCP-Endpunkt (Streamable HTTP) |
 | **Eclipse BaSyx Web UI** | http://localhost:3000 | Visueller Browser für unsere 4 IDTA-Shells & 15 Submodels |
 | **Eclipse BaSyx REST API** | http://localhost:8081/swagger-ui.html | Echte AAS V3.0 REST-API |
 
 ### Gute Demo-Fragen für die Präsentation
-* *„Prüfe U-1042 und schau nach, ob es in derselben Charge noch weitere Fehlerfälle gibt.“* *(Multi-Step: `compare_to_window` → `trace_forward`)*
-* *„Analysiere alle Leim- und Schalen-Einflüsse bei U-1044 und schätze die Ursachenwahrscheinlichkeiten.“*
-* *„Prüfe Honey-Part U-1099: Liegt ein Kleber- oder Ofenfehler vor?“* *(erkennt harmlose Decoy-Abweichung!)*
-* *„Welche 3 Chargen haben in der Datenbank die meisten Fehler beim Anpressdruck oder der Topfzeit?“* *(Multi-Step: `get_db_schema` → `query_production_db`)*
-* *„Welche Shells sind aktuell live in Eclipse BaSyx für U-1042 gespeichert?“* *(ruft `read_basyx_aas` auf)*
+* **Kunden-Portal (`/customer`):** *„Prüfe meinen gelieferten Sensor U-1099 – gab es in der Produktion oder in der Charge ein Problem?“* *(liest DPP → kein Fehler sichtbar → automatische Eskalation an den HTW-Agenten mit `RMA`-Ticket!)*
+* **Kunden-Portal (`/customer`):** *„Mein Sensor U-1042 macht Probleme, steht dazu etwas in meinem Produktpass?“* *(erkennt Ofenfehler direkt im DPP)*
+* **HTW-Intern (`/`):** *„Prüfe U-1042 und schau nach, ob es in derselben Charge noch weitere Fehlerfälle gibt.“* *(Multi-Step: `compare_to_window` → `trace_forward`)*
+* **HTW-Intern (`/`):** *„Analysiere alle Leim- und Schalen-Einflüsse bei U-1044 und schätze die Ursachenwahrscheinlichkeiten.“*
+* **HTW-Intern (`/`):** *„Welche 3 Chargen haben in der Datenbank die meisten Fehler beim Anpressdruck oder der Topfzeit?“* *(Multi-Step: `get_db_schema` → `query_production_db`)*
+* **HTW-Intern (`/`):** *„Welche Shells sind aktuell live in Eclipse BaSyx für U-1042 gespeichert?“* *(ruft `read_basyx_aas` auf)*
