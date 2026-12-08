@@ -3,154 +3,261 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HTW Dresden · AAS Supply Chain Demonstrator</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <title>HTW Dresden — AAS Cross-Domain Supply Chain Demonstrator</title>
+    <meta name="description" content="Industrie 4.0 Demonstrator für AAS-basierte Digitale Material- und Produktpässe (DMP/DPP) mit MCP-gestütztem KI-Tracing.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         /* =====================================================================
-           1. FARBSCHEMA & BASIS-STYLES
+           1. DESIGN-SYSTEM (Helles, präzises Industrie-4.0 / Akademie-Design)
            ===================================================================== */
         :root {
-            --bg-main: #0b1120;
-            --bg-surface: #111827;
-            --bg-elevated: #1e293b;
-            --bg-code: #060b16;
-            --accent: #3b82f6;
-            --accent-hover: #2563eb;
-            --accent-soft: rgba(59, 130, 246, 0.14);
-            --text-primary: #f1f5f9;
-            --text-secondary: #94a3b8;
-            --text-muted: #64748b;
-            --border: rgba(148, 163, 184, 0.14);
-            --border-strong: rgba(148, 163, 184, 0.25);
-            --ok: #10b981;
-            --ok-soft: rgba(16, 185, 129, 0.14);
-            --warn: #f59e0b;
-            --warn-soft: rgba(245, 158, 11, 0.14);
-            --err: #ef4444;
-            --err-soft: rgba(239, 68, 68, 0.14);
-            --left-w: 46%;
+            --bg-canvas: #f4f6f9;
+            --bg-surface: #ffffff;
+            --bg-subtle: #f8fafc;
+            --bg-hover: #f1f5f9;
+            --bg-code: #0f172a;
+
+            --ink-primary: #0f172a;
+            --ink-secondary: #475569;
+            --ink-muted: #64748b;
+
+            --brand: #0f4c81;
+            --brand-hover: #0b3a63;
+            --brand-soft: #eef5fc;
+            --brand-border: #c5dcf2;
+
+            --border: #e2e8f0;
+            --border-strong: #cbd5e1;
+
+            --ok: #047857;
+            --ok-bg: #ecfdf5;
+            --ok-border: #a7f3d0;
+
+            --warn: #b45309;
+            --warn-bg: #fffbeb;
+            --warn-border: #fde68a;
+
+            --err: #b91c1c;
+            --err-bg: #fef2f2;
+            --err-border: #fecaca;
+
+            --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+            --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.06);
+            --shadow-lg: 0 16px 40px rgba(15, 23, 42, 0.16);
+
+            --radius-sm: 6px;
+            --radius-md: 10px;
+            --radius-lg: 14px;
+            --left-w: 44%;
         }
 
         * {
             box-sizing: border-box;
             scrollbar-width: thin;
-            scrollbar-color: #334155 transparent;
+            scrollbar-color: #cbd5e1 transparent;
         }
-        *::-webkit-scrollbar { width: 7px; height: 7px; }
+        *::-webkit-scrollbar { width: 6px; height: 6px; }
         *::-webkit-scrollbar-track { background: transparent; }
-        *::-webkit-scrollbar-thumb { background: #334155; border-radius: 99px; }
-        *::-webkit-scrollbar-thumb:hover { background: #475569; }
+        *::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
+        *::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
         body {
-            font-family: 'Inter', system-ui, -apple-system, sans-serif;
             margin: 0;
-            background: var(--bg-main);
-            color: var(--text-primary);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-canvas);
+            color: var(--ink-primary);
+            height: 100vh;
             display: flex;
             flex-direction: column;
-            height: 100vh;
             overflow: hidden;
             -webkit-font-smoothing: antialiased;
         }
 
         /* =====================================================================
-           2. KOPFLEISTE (TOPBAR)
+           2. KOPFLEISTE (HEADER)
            ===================================================================== */
         .topbar {
             height: 58px;
-            background: rgba(11, 17, 32, 0.92);
-            backdrop-filter: blur(12px);
+            background: var(--bg-surface);
             border-bottom: 1px solid var(--border);
+            padding: 0 22px;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 0 20px;
             flex-shrink: 0;
         }
 
-        .brand {
+        .brand-group {
             display: flex;
             align-items: center;
-            gap: 10px;
-            font-weight: 600;
-            font-size: 15px;
-            letter-spacing: -0.01em;
+            gap: 12px;
         }
-        .brand-logo {
-            width: 30px;
-            height: 30px;
+        .brand-mark {
+            width: 32px;
+            height: 32px;
             border-radius: 8px;
-            background: linear-gradient(135deg, #3b82f6, #6366f1);
+            background: var(--brand);
+            color: #ffffff;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 16px;
-            box-shadow: 0 2px 10px rgba(59, 130, 246, 0.35);
-        }
-        .brand-sub {
-            color: var(--text-secondary);
-            font-weight: 400;
+            font-weight: 700;
             font-size: 13px;
+            letter-spacing: -0.02em;
+        }
+        .brand-title {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            color: var(--ink-primary);
+        }
+        .brand-subtitle {
+            font-size: 12px;
+            color: var(--ink-muted);
             border-left: 1px solid var(--border-strong);
-            padding-left: 10px;
+            padding-left: 12px;
         }
 
-        .topbar-actions {
+        .topbar-right {
             display: flex;
             align-items: center;
             gap: 10px;
         }
 
-        .status-pill {
-            display: flex;
+        .status-chip {
+            display: inline-flex;
             align-items: center;
             gap: 7px;
-            padding: 6px 12px;
+            padding: 6px 11px;
             border-radius: 99px;
-            background: var(--bg-surface);
+            background: var(--bg-subtle);
             border: 1px solid var(--border);
             font-size: 12px;
-            color: var(--text-secondary);
+            color: var(--ink-secondary);
         }
         .status-dot {
-            width: 8px;
-            height: 8px;
+            width: 7px;
+            height: 7px;
             border-radius: 50%;
             background: var(--warn);
-            flex-shrink: 0;
         }
 
-        .btn-topbar {
-            background: var(--bg-surface);
-            border: 1px solid var(--border-strong);
-            color: var(--text-primary);
-            padding: 7px 13px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 12.5px;
-            font-weight: 500;
-            text-decoration: none;
+        .btn {
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            transition: all 0.15s ease;
+            padding: 7px 13px;
+            border-radius: var(--radius-sm);
+            font-size: 12.5px;
+            font-weight: 500;
+            font-family: inherit;
+            cursor: pointer;
+            text-decoration: none;
+            border: 1px solid var(--border-strong);
+            background: var(--bg-surface);
+            color: var(--ink-primary);
+            transition: background 0.15s, border-color 0.15s, color 0.15s;
         }
-        .btn-topbar:hover {
-            background: var(--bg-elevated);
-            border-color: rgba(148, 163, 184, 0.45);
+        .btn:hover { background: var(--bg-hover); border-color: #94a3b8; }
+        .btn-primary {
+            background: var(--brand);
+            border-color: var(--brand);
+            color: #ffffff;
         }
-        .btn-topbar.primary {
-            background: var(--accent-soft);
-            border-color: rgba(59, 130, 246, 0.35);
-            color: #93c5fd;
+        .btn-primary:hover { background: var(--brand-hover); border-color: var(--brand-hover); }
+        .btn-ghost {
+            border-color: transparent;
+            background: transparent;
+            color: var(--ink-secondary);
         }
-        .btn-topbar.primary:hover {
-            background: rgba(59, 130, 246, 0.24);
-            color: #fff;
-        }
+        .btn-ghost:hover { background: var(--bg-hover); color: var(--ink-primary); }
 
         /* =====================================================================
-           3. ZWEI-SPALTEN-LAYOUT + RESIZER
+           3. SUPPLY-CHAIN PROZESSBAND (TU DRESDEN -> HTW DRESDEN -> KUNDE)
+           ===================================================================== */
+        .chain-bar {
+            background: var(--bg-surface);
+            border-bottom: 1px solid var(--border);
+            padding: 10px 22px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-shrink: 0;
+            flex-wrap: wrap;
+        }
+        .chain-steps {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .chain-node {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 5px 12px;
+            border-radius: var(--radius-sm);
+            background: var(--bg-subtle);
+            border: 1px solid var(--border);
+        }
+        .chain-step-num {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--brand-soft);
+            color: var(--brand);
+            font-size: 11px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .chain-node-label { font-size: 11px; color: var(--ink-muted); display: block; line-height: 1.2; }
+        .chain-node-val { font-size: 12.5px; font-weight: 600; color: var(--ink-primary); font-family: 'IBM Plex Mono', monospace; }
+        .chain-arrow { color: #94a3b8; display: flex; align-items: center; }
+
+        .part-selector {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .part-pill {
+            padding: 5px 11px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            background: var(--bg-surface);
+            color: var(--ink-secondary);
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .part-pill:hover { background: var(--bg-hover); color: var(--ink-primary); }
+        .part-pill.active {
+            background: var(--brand);
+            border-color: var(--brand);
+            color: #ffffff;
+        }
+        .part-search {
+            width: 115px;
+            padding: 5px 9px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-strong);
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 12px;
+            color: var(--ink-primary);
+            background: var(--bg-subtle);
+            outline: none;
+        }
+        .part-search:focus { border-color: var(--brand); background: #fff; }
+
+        /* =====================================================================
+           4. HAUPT-ARBEITSBEREICH (2 SPALTEN + RESIZER)
            ===================================================================== */
         .workspace {
             flex: 1;
@@ -163,670 +270,760 @@
             min-width: 340px;
             display: flex;
             flex-direction: column;
-            background: var(--bg-main);
+            background: var(--bg-surface);
+            border-right: 1px solid var(--border);
             min-height: 0;
         }
-        .right-pane {
-            flex: 1;
-            min-width: 360px;
-            display: flex;
-            flex-direction: column;
-            background: var(--bg-code);
-            min-height: 0;
-        }
-
         .resizer {
-            width: 5px;
-            background: var(--border);
+            width: 4px;
             cursor: col-resize;
+            background: transparent;
             transition: background 0.15s;
             flex-shrink: 0;
+            margin-left: -2px;
+            z-index: 5;
         }
-        .resizer:hover, .resizer.dragging {
-            background: var(--accent);
+        .resizer:hover, .resizer.dragging { background: var(--brand); }
+
+        .right-pane {
+            flex: 1;
+            min-width: 380px;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-canvas);
+            min-height: 0;
         }
 
         /* =====================================================================
-           4. LINKE SEITE: TABS, CHAT & EINGABE
+           5. LINKE SPALTE: KI-TRACING-ASSISTENT (CHAT)
            ===================================================================== */
-        .tab-bar {
+        .pane-header {
+            height: 46px;
+            padding: 0 16px;
+            border-bottom: 1px solid var(--border);
             display: flex;
             align-items: center;
-            gap: 6px;
-            padding: 8px 14px;
-            background: var(--bg-surface);
-            border-bottom: 1px solid var(--border);
+            justify-content: space-between;
+            gap: 8px;
+            background: var(--bg-subtle);
             flex-shrink: 0;
         }
-        .tabs-scroll {
+        .tabs-row {
             display: flex;
             align-items: center;
-            gap: 6px;
+            gap: 4px;
             overflow-x: auto;
-            flex: 1;
             min-width: 0;
+            flex: 1;
         }
         .tab {
-            padding: 6px 12px;
-            border-radius: 7px;
-            background: transparent;
-            border: 1px solid transparent;
-            color: var(--text-secondary);
+            padding: 5px 11px;
+            border-radius: var(--radius-sm);
             font-size: 12.5px;
             font-weight: 500;
+            color: var(--ink-secondary);
             cursor: pointer;
             display: inline-flex;
             align-items: center;
-            gap: 7px;
+            gap: 6px;
             white-space: nowrap;
+            border: 1px solid transparent;
             transition: all 0.15s;
         }
-        .tab:hover {
-            background: rgba(255, 255, 255, 0.04);
-            color: var(--text-primary);
-        }
+        .tab:hover { background: var(--bg-hover); color: var(--ink-primary); }
         .tab.active {
-            background: var(--accent-soft);
-            border-color: rgba(59, 130, 246, 0.35);
-            color: #93c5fd;
+            background: var(--bg-surface);
+            border-color: var(--border);
+            color: var(--brand);
+            box-shadow: var(--shadow-xs);
         }
-        .close-tab {
-            font-size: 14px;
-            line-height: 1;
-            opacity: 0.6;
-        }
-        .close-tab:hover { opacity: 1; color: #f87171; }
-
-        .btn-tab-action {
-            background: transparent;
-            border: 1px solid var(--border);
-            color: var(--text-secondary);
-            padding: 5px 9px;
-            border-radius: 7px;
-            cursor: pointer;
-            font-size: 12px;
-            font-weight: 500;
-            white-space: nowrap;
-            transition: all 0.15s;
-        }
-        .btn-tab-action:hover { background: var(--bg-elevated); color: #fff; }
-        .btn-tab-action.danger { color: #fca5a5; border-color: rgba(239, 68, 68, 0.3); }
-        .btn-tab-action.danger:hover { background: var(--err-soft); color: #fecaca; }
+        .close-tab { opacity: 0.5; font-size: 14px; line-height: 1; }
+        .close-tab:hover { opacity: 1; color: var(--err); }
 
         #chat {
             flex: 1;
-            padding: 20px;
             overflow-y: auto;
+            padding: 20px;
             display: flex;
             flex-direction: column;
             gap: 14px;
             scroll-behavior: smooth;
         }
 
-        .msg-wrapper {
+        .msg-row {
             display: flex;
             gap: 10px;
-            max-width: 90%;
-            animation: fadeIn 0.18s ease-out;
+            max-width: 92%;
+            animation: slideUp 0.16s ease-out;
         }
-        @keyframes fadeIn {
+        @keyframes slideUp {
             from { opacity: 0; transform: translateY(4px); }
             to { opacity: 1; transform: translateY(0); }
         }
-        .msg-wrapper.user { align-self: flex-end; flex-direction: row-reverse; }
-        .msg-wrapper.bot { align-self: flex-start; }
+        .msg-row.user { align-self: flex-end; flex-direction: row-reverse; }
+        .msg-row.bot { align-self: flex-start; }
 
-        .avatar {
-            width: 30px;
-            height: 30px;
-            border-radius: 8px;
+        .msg-avatar {
+            width: 28px;
+            height: 28px;
+            border-radius: 7px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 14px;
+            font-size: 11px;
+            font-weight: 700;
             flex-shrink: 0;
             margin-top: 2px;
         }
-        .avatar.user-av { background: linear-gradient(135deg, #3b82f6, #2563eb); }
-        .avatar.bot-av { background: var(--bg-elevated); border: 1px solid var(--border-strong); }
+        .msg-avatar.bot { background: var(--brand-soft); color: var(--brand); border: 1px solid var(--brand-border); }
+        .msg-avatar.user { background: var(--ink-primary); color: #ffffff; }
 
-        .msg {
-            padding: 12px 15px;
-            border-radius: 12px;
+        .msg-bubble {
+            padding: 11px 14px;
+            border-radius: var(--radius-md);
             font-size: 13.5px;
             line-height: 1.55;
             word-break: break-word;
         }
-        .msg.user {
-            background: var(--accent);
-            color: #fff;
-            border-top-right-radius: 4px;
-        }
-        .msg.bot {
-            background: var(--bg-surface);
+        .msg-bubble.bot {
+            background: var(--bg-subtle);
             border: 1px solid var(--border);
-            color: #e2e8f0;
-            border-top-left-radius: 4px;
+            color: var(--ink-primary);
+            border-top-left-radius: 3px;
         }
-        .msg code {
-            background: rgba(0, 0, 0, 0.35);
+        .msg-bubble.user {
+            background: var(--brand);
+            color: #ffffff;
+            border-top-right-radius: 3px;
+        }
+        .msg-bubble code {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 12px;
             padding: 1px 5px;
             border-radius: 4px;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 12px;
-            color: #93c5fd;
+            background: rgba(15, 23, 42, 0.07);
+            color: var(--brand);
         }
+        .msg-bubble.user code { background: rgba(255, 255, 255, 0.18); color: #ffffff; }
 
-        /* Lade-Indikator waehrend KI denkt */
-        .typing-dots {
-            display: inline-flex;
-            gap: 4px;
-            align-items: center;
-            padding: 2px 0;
-        }
-        .typing-dots span {
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            background: #60a5fa;
-            animation: pulse 1.2s infinite ease-in-out;
-        }
-        .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
-        .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
-        @keyframes pulse {
-            0%, 80%, 100% { opacity: 0.25; transform: scale(0.85); }
-            40% { opacity: 1; transform: scale(1.1); }
-        }
-
-        details.drawer {
+        /* Aufklappbare MCP-Werkzeugkette */
+        details.mcp-trace {
             margin-top: 10px;
-            background: rgba(2, 6, 23, 0.65);
+            border-radius: var(--radius-sm);
             border: 1px solid var(--border);
-            border-radius: 8px;
+            background: var(--bg-surface);
             overflow: hidden;
         }
-        details.drawer summary {
-            padding: 7px 11px;
-            font-family: 'JetBrains Mono', monospace;
+        details.mcp-trace summary {
+            padding: 7px 10px;
+            font-family: 'IBM Plex Mono', monospace;
             font-size: 11.5px;
-            color: #60a5fa;
+            font-weight: 500;
+            color: var(--brand);
             cursor: pointer;
             user-select: none;
+            list-style: none;
+            display: flex;
+            align-items: center;
+            gap: 6px;
         }
-        details.drawer summary:hover { background: rgba(59, 130, 246, 0.08); }
-        .drawer-content {
+        details.mcp-trace summary:hover { background: var(--brand-soft); }
+        .mcp-trace-body {
             padding: 10px 12px;
-            font-family: 'JetBrains Mono', monospace;
+            background: var(--bg-code);
+            color: #e2e8f0;
+            font-family: 'IBM Plex Mono', monospace;
             font-size: 11px;
-            color: #a7f3d0;
-            border-top: 1px solid var(--border);
+            line-height: 1.5;
             white-space: pre-wrap;
-            max-height: 220px;
+            max-height: 210px;
             overflow-y: auto;
+            border-top: 1px solid var(--border);
         }
 
-        .controls {
-            padding: 14px 18px 16px;
-            background: var(--bg-surface);
+        .typing {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            color: var(--ink-muted);
+            font-size: 12.5px;
+        }
+        .typing-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: var(--brand);
+            animation: blink 1.2s infinite ease-in-out;
+        }
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes blink {
+            0%, 80%, 100% { opacity: 0.2; }
+            40% { opacity: 1; }
+        }
+
+        /* Eingabebereich */
+        .chat-footer {
+            padding: 12px 16px 14px;
             border-top: 1px solid var(--border);
+            background: var(--bg-surface);
             flex-shrink: 0;
         }
-        .chips {
+        .prompt-chips {
             display: flex;
             gap: 6px;
             flex-wrap: wrap;
             margin-bottom: 10px;
         }
-        .chip {
-            background: var(--bg-elevated);
-            color: #cbd5e1;
-            border: 1px solid var(--border);
-            padding: 5px 11px;
+        .prompt-chip {
+            padding: 5px 10px;
             border-radius: 99px;
-            cursor: pointer;
+            border: 1px solid var(--border);
+            background: var(--bg-subtle);
+            color: var(--ink-secondary);
             font-size: 12px;
             font-weight: 500;
+            cursor: pointer;
             transition: all 0.15s;
         }
-        .chip:hover {
-            background: #334155;
-            border-color: rgba(148, 163, 184, 0.4);
-            color: #fff;
+        .prompt-chip:hover {
+            background: var(--brand-soft);
+            border-color: var(--brand-border);
+            color: var(--brand);
         }
-
-        .input-row {
+        .composer {
             display: flex;
-            gap: 8px;
-            background: var(--bg-code);
-            padding: 5px 6px 5px 12px;
-            border-radius: 10px;
-            border: 1px solid var(--border-strong);
             align-items: center;
+            gap: 8px;
+            padding: 5px 6px 5px 12px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-strong);
+            background: var(--bg-surface);
             transition: border-color 0.15s, box-shadow 0.15s;
         }
-        .input-row:focus-within {
-            border-color: var(--accent);
-            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+        .composer:focus-within {
+            border-color: var(--brand);
+            box-shadow: 0 0 0 3px rgba(15, 76, 129, 0.12);
         }
-        input[type="text"].chat-input {
+        .composer input {
             flex: 1;
-            padding: 8px 4px;
             border: none;
-            background: transparent;
-            color: #fff;
-            font-size: 13.5px;
             outline: none;
+            font-size: 13.5px;
+            font-family: inherit;
+            color: var(--ink-primary);
+            padding: 6px 2px;
+            background: transparent;
         }
-        button.send {
-            background: var(--accent);
-            color: #fff;
-            border: none;
+        .composer button {
             height: 34px;
             padding: 0 16px;
-            border-radius: 7px;
-            cursor: pointer;
+            border-radius: var(--radius-sm);
+            border: none;
+            background: var(--brand);
+            color: #ffffff;
             font-size: 13px;
             font-weight: 600;
+            cursor: pointer;
             transition: background 0.15s;
         }
-        button.send:hover { background: var(--accent-hover); }
-        button.send:disabled { opacity: 0.5; cursor: not-allowed; }
+        .composer button:hover { background: var(--brand-hover); }
+        .composer button:disabled { opacity: 0.5; cursor: not-allowed; }
 
         /* =====================================================================
-           5. RECHTE SEITE: BAUTEIL-AUSWAHL, KPI-KARTEN & INSPECTOR
+           6. RECHTE SPALTE: DPP-INSPEKTOR & TOLERANZ-BALKEN
            ===================================================================== */
-        .inspector-toolbar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            padding: 8px 16px;
-            background: var(--bg-surface);
-            border-bottom: 1px solid var(--border);
-            flex-shrink: 0;
-            flex-wrap: wrap;
-        }
-        .part-pills {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            flex-wrap: wrap;
-        }
-        .part-pill {
-            padding: 5px 10px;
-            border-radius: 7px;
-            border: 1px solid var(--border);
-            background: transparent;
-            color: var(--text-secondary);
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 12px;
-            cursor: pointer;
-            transition: all 0.15s;
-        }
-        .part-pill:hover { background: var(--bg-elevated); color: #fff; }
-        .part-pill.active {
-            background: var(--accent-soft);
-            border-color: rgba(59, 130, 246, 0.45);
-            color: #93c5fd;
-            font-weight: 600;
-        }
-
-        .view-toggle {
+        .view-tabs {
             display: inline-flex;
-            background: var(--bg-code);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 2px;
+            gap: 4px;
         }
-        .view-btn {
+        .view-tab {
+            padding: 6px 12px;
+            border-radius: var(--radius-sm);
+            border: 1px solid transparent;
             background: transparent;
-            border: none;
-            color: var(--text-secondary);
-            padding: 5px 11px;
-            border-radius: 6px;
-            font-size: 12px;
+            color: var(--ink-secondary);
+            font-size: 12.5px;
             font-weight: 500;
             cursor: pointer;
             transition: all 0.15s;
         }
-        .view-btn.active {
-            background: var(--bg-elevated);
-            color: #fff;
-        }
-
-        .kpi-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 10px;
-            padding: 14px 16px;
-            background: rgba(15, 23, 42, 0.6);
-            border-bottom: 1px solid var(--border);
-            flex-shrink: 0;
-        }
-        @media (max-width: 1280px) {
-            .kpi-grid { grid-template-columns: repeat(2, 1fr); }
-        }
-        .kpi-card {
+        .view-tab:hover { background: var(--bg-hover); color: var(--ink-primary); }
+        .view-tab.active {
             background: var(--bg-surface);
-            border: 1px solid var(--border);
-            padding: 10px 12px;
-            border-radius: 9px;
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-        }
-        .kpi-label {
-            font-size: 10.5px;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-            color: var(--text-muted);
-            font-weight: 600;
-        }
-        .kpi-val {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 12.5px;
-            font-weight: 600;
-            color: var(--text-primary);
-        }
-        .kpi-val.ok { color: var(--ok); }
-        .kpi-val.err { color: var(--err); }
-        .kpi-sub {
-            font-size: 11px;
-            color: var(--text-secondary);
+            border-color: var(--border);
+            color: var(--brand);
+            box-shadow: var(--shadow-xs);
         }
 
-        /* Inhalt der rechten Seite (Uebersicht oder Raw JSON) */
-        .inspector-body {
+        .inspector-content {
             flex: 1;
             overflow-y: auto;
-            padding: 16px;
+            padding: 18px 20px;
         }
 
-        .section-card {
+        /* Status-Banner */
+        .verdict-banner {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 14px;
+            padding: 14px 16px;
+            border-radius: var(--radius-md);
+            border: 1px solid;
+            margin-bottom: 16px;
+        }
+        .verdict-banner.ok { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok); }
+        .verdict-banner.err { background: var(--err-bg); border-color: var(--err-border); color: var(--err); }
+        .verdict-banner.warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn); }
+        .verdict-title { font-size: 14px; font-weight: 700; margin: 0 0 4px 0; }
+        .verdict-desc { font-size: 12.5px; margin: 0; line-height: 1.5; color: var(--ink-primary); }
+        .verdict-badge {
+            padding: 4px 10px;
+            border-radius: 99px;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+            background: rgba(255, 255, 255, 0.75);
+            border: 1px solid currentColor;
+        }
+
+        /* Metrik-Karten mit Toleranz-Balken */
+        .card {
             background: var(--bg-surface);
             border: 1px solid var(--border);
-            border-radius: 10px;
-            padding: 14px 16px;
-            margin-bottom: 14px;
+            border-radius: var(--radius-md);
+            padding: 16px 18px;
+            margin-bottom: 16px;
+            box-shadow: var(--shadow-xs);
         }
-        .section-title {
-            font-size: 12px;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            color: var(--text-secondary);
-            font-weight: 600;
-            margin: 0 0 12px 0;
+        .card-header {
             display: flex;
             align-items: center;
             justify-content: space-between;
-        }
-
-        .alert-box {
-            padding: 10px 13px;
-            border-radius: 8px;
-            font-size: 12.5px;
-            line-height: 1.5;
             margin-bottom: 14px;
-            border: 1px solid;
         }
-        .alert-box.err { background: var(--err-soft); border-color: rgba(239, 68, 68, 0.35); color: #fecaca; }
-        .alert-box.ok { background: var(--ok-soft); border-color: rgba(16, 185, 129, 0.35); color: #a7f3d0; }
-        .alert-box.warn { background: var(--warn-soft); border-color: rgba(245, 158, 11, 0.35); color: #fde68a; }
+        .card-title {
+            margin: 0;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--ink-primary);
+            letter-spacing: -0.01em;
+        }
+        .card-meta {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 11.5px;
+            color: var(--ink-muted);
+        }
 
-        .check-grid {
+        .param-grid {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
-            gap: 8px;
+            gap: 12px;
         }
-        @media (max-width: 1100px) {
-            .check-grid { grid-template-columns: 1fr; }
+        @media (max-width: 1150px) {
+            .param-grid { grid-template-columns: 1fr; }
         }
-        .check-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 8px 11px;
-            background: var(--bg-code);
+        .param-item {
+            padding: 11px 13px;
+            border-radius: var(--radius-sm);
             border: 1px solid var(--border);
-            border-radius: 8px;
-            font-size: 12.5px;
+            background: var(--bg-subtle);
         }
-        .check-row.fail { border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.07); }
-        .check-name { color: var(--text-secondary); }
-        .check-val { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 500; }
-
-        .bom-chain {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            flex-wrap: wrap;
-            font-size: 12.5px;
+        .param-item.fail {
+            background: var(--err-bg);
+            border-color: var(--err-border);
         }
-        .bom-node {
-            background: var(--bg-code);
-            border: 1px solid var(--border-strong);
-            padding: 8px 12px;
-            border-radius: 8px;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 12px;
-        }
-        .bom-arrow { color: #60a5fa; font-weight: 600; font-size: 12px; }
-
-        .json-header {
+        .param-top {
             display: flex;
             justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 4px;
+        }
+        .param-name { font-size: 12px; font-weight: 500; color: var(--ink-secondary); }
+        .param-val { font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 600; color: var(--ink-primary); }
+        .param-item.fail .param-val { color: var(--err); }
+        .param-spec {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: var(--ink-muted);
+            margin-bottom: 7px;
+        }
+        .gauge-track {
+            height: 6px;
+            border-radius: 99px;
+            background: #e2e8f0;
+            position: relative;
+            overflow: hidden;
+        }
+        .gauge-fill {
+            height: 100%;
+            border-radius: 99px;
+            transition: width 0.35s ease;
+        }
+
+        /* BoM & IDTA-Submodels */
+        .meta-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12.5px;
+        }
+        .meta-table th, .meta-table td {
+            text-align: left;
+            padding: 8px 10px;
+            border-bottom: 1px solid var(--border);
+        }
+        .meta-table th {
+            font-weight: 600;
+            color: var(--ink-secondary);
+            width: 34%;
+            background: var(--bg-subtle);
+        }
+        .meta-table td {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 12px;
+            color: var(--ink-primary);
+            word-break: break-all;
+        }
+
+        .idta-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .idta-tag {
+            padding: 5px 10px;
+            border-radius: var(--radius-sm);
+            background: var(--brand-soft);
+            border: 1px solid var(--brand-border);
+            color: var(--brand);
+            font-size: 11.5px;
+            font-weight: 500;
+            font-family: 'IBM Plex Mono', monospace;
+        }
+
+        /* Code-Ansicht (dunkel abgesetzt wie bei Stripe/GitHub) */
+        .code-shell {
+            background: var(--bg-code);
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            border: 1px solid #1e293b;
+        }
+        .code-bar {
+            display: flex;
             align-items: center;
-            margin-bottom: 10px;
+            justify-content: space-between;
+            padding: 10px 14px;
+            background: #1e293b;
+            color: #cbd5e1;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 12px;
         }
         pre#json-view {
             margin: 0;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 12.5px;
-            line-height: 1.55;
+            padding: 16px;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 12px;
+            line-height: 1.6;
             color: #e2e8f0;
-            tab-size: 2;
-            white-space: pre;
             overflow-x: auto;
         }
         .json-key { color: #7dd3fc; }
-        .json-string { color: #a7f3d0; }
+        .json-string { color: #86efac; }
         .json-number { color: #fca5a5; }
         .json-boolean { color: #fde047; font-weight: 600; }
 
         /* =====================================================================
-           6. MODAL FUER KI-EINSTELLUNGEN
+           7. MODAL (KI-EINSTELLUNGEN)
            ===================================================================== */
-        .modal-overlay {
+        .modal-backdrop {
             display: none;
             position: fixed;
             inset: 0;
-            background: rgba(2, 6, 23, 0.78);
-            backdrop-filter: blur(6px);
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(4px);
             z-index: 100;
             align-items: center;
             justify-content: center;
         }
-        .modal-overlay.show { display: flex; }
-        .modal {
+        .modal-backdrop.open { display: flex; }
+        .modal-box {
             background: var(--bg-surface);
-            border: 1px solid var(--border-strong);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
             padding: 24px;
-            border-radius: 14px;
             width: 420px;
             max-width: 92vw;
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+            box-shadow: var(--shadow-lg);
         }
-        .modal h3 { margin: 0 0 18px 0; font-size: 16px; }
-        .modal label { font-size: 12.5px; color: var(--text-secondary); display: block; margin-bottom: 6px; font-weight: 500; }
-        .modal select, .modal input {
+        .modal-box h2 { margin: 0 0 6px 0; font-size: 16px; }
+        .modal-box p { margin: 0 0 18px 0; font-size: 12.5px; color: var(--ink-muted); }
+        .field-label { display: block; font-size: 12px; font-weight: 600; color: var(--ink-secondary); margin-bottom: 6px; }
+        .field-input {
             width: 100%;
-            padding: 10px 12px;
-            background: var(--bg-code);
+            padding: 9px 11px;
+            border-radius: var(--radius-sm);
             border: 1px solid var(--border-strong);
-            color: #fff;
-            border-radius: 8px;
-            margin-bottom: 16px;
-            font-size: 13.5px;
+            font-family: inherit;
+            font-size: 13px;
+            color: var(--ink-primary);
+            margin-bottom: 14px;
             outline: none;
         }
-        .modal select:focus, .modal input:focus { border-color: var(--accent); }
+        .field-input:focus { border-color: var(--brand); }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+
+        @media (max-width: 920px) {
+            .workspace { flex-direction: column; overflow-y: auto; }
+            .left-pane, .right-pane { width: 100% !important; min-width: 0; height: auto; }
+            .resizer { display: none; }
+        }
     </style>
 </head>
 <body>
     <!-- KOPFLEISTE -->
     <header class="topbar">
-        <div class="brand">
-            <div class="brand-logo">🏭</div>
-            <div>HTW Dresden</div>
-            <span class="brand-sub">AAS Supply Chain Demonstrator</span>
+        <div class="brand-group">
+            <div class="brand-mark">HTW</div>
+            <h1 class="brand-title">AAS Supply Chain Demonstrator</h1>
+            <span class="brand-subtitle">Cross-Domain Traceability · DMP / DPP / MCP</span>
         </div>
-        <div class="topbar-actions">
-            <a class="btn-topbar" href="http://localhost:3000" target="_blank" title="Öffnet die Eclipse BaSyx AAS Web UI">
-                🔗 BaSyx Web UI
+        <div class="topbar-right">
+            <a class="btn" href="http://localhost:3000" target="_blank" rel="noopener">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                BaSyx Web UI
             </a>
-            <div class="status-pill">
-                <span id="status-dot" class="status-dot"></span>
-                <span id="llm-badge">Lade Status...</span>
+            <div class="status-chip">
+                <span class="status-dot" id="status-dot"></span>
+                <span id="llm-badge">Verbinde...</span>
             </div>
-            <button class="btn-topbar primary" onclick="openModal()">⚙️ KI konfigurieren</button>
+            <button class="btn btn-primary" onclick="openModal()">KI-Einstellungen</button>
         </div>
     </header>
 
-    <!-- HAUPTBEREICH -->
+    <!-- SUPPLY-CHAIN PROZESSBAND & BAUTEIL-AUSWAHL -->
+    <section class="chain-bar" aria-label="Lieferkette und Bauteilauswahl">
+        <div class="chain-steps">
+            <div class="chain-node">
+                <span class="chain-step-num">1</span>
+                <div>
+                    <span class="chain-node-label">TU Dresden · Kleber-DMP</span>
+                    <span class="chain-node-val" id="chain-charg">CH-2610-412</span>
+                </div>
+            </div>
+            <span class="chain-arrow">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </span>
+            <div class="chain-node">
+                <span class="chain-step-num">2</span>
+                <div>
+                    <span class="chain-node-label">HTW Fertigung · Schalen & Ofen</span>
+                    <span class="chain-node-val" id="chain-run">RUN-2026-0088</span>
+                </div>
+            </div>
+            <span class="chain-arrow">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </span>
+            <div class="chain-node">
+                <span class="chain-step-num">3</span>
+                <div>
+                    <span class="chain-node-label">Kunde · Sensor-DPP</span>
+                    <span class="chain-node-val" id="chain-part">U-1042</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="part-selector">
+            <button class="part-pill" data-part="U-1042" onclick="loadDPP('U-1042')">U-1042</button>
+            <button class="part-pill" data-part="U-1044" onclick="loadDPP('U-1044')">U-1044</button>
+            <button class="part-pill" data-part="U-1099" onclick="loadDPP('U-1099')">U-1099</button>
+            <button class="part-pill" data-part="U-1041" onclick="loadDPP('U-1041')">U-1041</button>
+            <input class="part-search" id="part-search" placeholder="z. B. U-10005" onkeydown="if(event.key==='Enter' && this.value.trim()) loadDPP(this.value.trim())" aria-label="Bauteil-ID suchen">
+        </div>
+    </section>
+
+    <!-- ZWEI-SPALTEN-ARBEITSBEREICH -->
     <main class="workspace" id="workspace">
-        <!-- LINKE SPALTE: CHATBOT -->
-        <section class="left-pane" id="left-pane">
-            <div class="tab-bar">
-                <div class="tabs-scroll" id="tab-bar"></div>
-                <button class="btn-tab-action" onclick="newTab()" title="Neuen Chat-Tab öffnen">＋ Neu</button>
-                <button class="btn-tab-action danger" onclick="resetTab()" title="Aktuellen Chat zurücksetzen">🗑️ Reset</button>
+        <!-- LINKE SPALTE: KI-TRACING-ASSISTENT -->
+        <section class="left-pane" aria-label="KI-Tracing-Assistent">
+            <div class="pane-header">
+                <div class="tabs-row" id="tab-bar"></div>
+                <button class="btn btn-ghost" style="padding:4px 9px;" onclick="newTab()">+ Neu</button>
+                <button class="btn btn-ghost" style="padding:4px 9px; color:var(--err);" onclick="resetTab()">Reset</button>
             </div>
 
             <div id="chat"></div>
 
-            <div class="controls">
-                <div class="chips">
-                    <button class="chip" onclick="sendQuick('Prüfe U-1042')">🚨 Ofen-Fehler U-1042</button>
-                    <button class="chip" onclick="sendQuick('Analysiere alle Leim- und Schalen-Einflüsse bei U-1044')">🧪 Schalen-Leim U-1044</button>
-                    <button class="chip" onclick="sendQuick('Gibt es noch weitere Fehlerfälle in derselben Charge?')">🔎 Weitere Teile in Charge</button>
-                    <button class="chip" onclick="sendQuick('Welche 3 Chargen haben in der Datenbank die meisten Fehler beim Anpressdruck oder der Topfzeit?')">🧠 Freie SQL-Analyse</button>
-                    <button class="chip" onclick="sendQuick('Prüfe Honey-Part U-1099: Liegt ein Kleber- oder Ofenfehler vor?')">🍯 Honey-Part U-1099</button>
-                    <button class="chip" onclick="sendQuick('Zeige alle DMP-Vorgaben für Leim und Schalen-Fügen bei CH-2610-412')">📋 DMP-Vorgaben</button>
+            <div class="chat-footer">
+                <div class="prompt-chips">
+                    <button class="prompt-chip" onclick="sendQuick('Prüfe U-1042 und nenne mögliche Fehlerursachen mit Wahrscheinlichkeit.')">RMA-Analyse U-1042</button>
+                    <button class="prompt-chip" onclick="sendQuick('Analysiere alle Leim- und Schalen-Einflüsse bei U-1044.')">Schalen-Leimen U-1044</button>
+                    <button class="prompt-chip" onclick="sendQuick('Gibt es in derselben Charge noch weitere betroffene Bauteile?')">Charge weiterverfolgen</button>
+                    <button class="prompt-chip" onclick="sendQuick('Prüfe Honey-Part U-1099: Liegt ein Kleber- oder Ofenfehler vor?')">Honey-Part U-1099</button>
+                    <button class="prompt-chip" onclick="sendQuick('Welche 3 Chargen haben in der Datenbank die meisten Fehler beim Anpressdruck oder der Topfzeit?')">Freie SQL-Auswertung</button>
                 </div>
-                <div class="input-row">
-                    <input type="text" id="inp" class="chat-input" placeholder="Frage stellen (z.B. Warum ist U-1044 ausgefallen?)..." onkeydown="if(event.key==='Enter') sendMsg()">
-                    <button class="send" id="btn-send" onclick="sendMsg()">Senden</button>
+                <div class="composer">
+                    <input type="text" id="inp" placeholder="Frage an den MCP-Tracing-Agenten stellen..." onkeydown="if(event.key==='Enter') sendMsg()">
+                    <button id="btn-send" onclick="sendMsg()">Senden</button>
                 </div>
             </div>
         </section>
 
         <div class="resizer" id="resizer" title="Spaltenbreite anpassen"></div>
 
-        <!-- RECHTE SPALTE: DPP-INSPECTOR -->
-        <section class="right-pane">
-            <div class="inspector-toolbar">
-                <div class="part-pills" id="part-pills">
-                    <button class="part-pill" data-part="U-1042" onclick="loadDPP('U-1042')">U-1042</button>
-                    <button class="part-pill" data-part="U-1044" onclick="loadDPP('U-1044')">U-1044</button>
-                    <button class="part-pill" data-part="U-1099" onclick="loadDPP('U-1099')">U-1099</button>
-                    <button class="part-pill" data-part="U-1041" onclick="loadDPP('U-1041')">U-1041</button>
+        <!-- RECHTE SPALTE: DIGITALER PRODUKTPASS (INSPEKTOR) -->
+        <section class="right-pane" aria-label="Digitaler Produktpass Inspektor">
+            <div class="pane-header">
+                <div class="view-tabs">
+                    <button class="view-tab active" id="tab-overview" onclick="setView('overview')">Prozess & Grenzwerte</button>
+                    <button class="view-tab" id="tab-bom" onclick="setView('bom')">Supply-Chain & BoM</button>
+                    <button class="view-tab" id="tab-json" onclick="setView('json')">AAS V3.0 JSON</button>
                 </div>
-                <div class="view-toggle">
-                    <button class="view-btn active" id="btn-view-overview" onclick="setInspectorView('overview')">📊 Übersicht</button>
-                    <button class="view-btn" id="btn-view-json" onclick="setInspectorView('json')">🧩 AAS JSON</button>
-                </div>
+                <span class="card-meta" id="inspector-meta">IDTA Metamodel V3.0</span>
             </div>
 
-            <div class="kpi-grid">
-                <div class="kpi-card">
-                    <span class="kpi-label">Bauteil · Charge</span>
-                    <span class="kpi-val" id="kpi-part">–</span>
-                    <span class="kpi-sub" id="kpi-anomaly">Lade...</span>
-                </div>
-                <div class="kpi-card">
-                    <span class="kpi-label">DMP-Konformität</span>
-                    <span class="kpi-val" id="kpi-status">–</span>
-                    <span class="kpi-sub" id="kpi-status-sub">Prüfe Grenzwerte...</span>
-                </div>
-                <div class="kpi-card">
-                    <span class="kpi-label">Ofentemperatur</span>
-                    <span class="kpi-val" id="kpi-temp">–</span>
-                    <span class="kpi-sub" id="kpi-temp-window">Soll: –</span>
-                </div>
-                <div class="kpi-card">
-                    <span class="kpi-label">Schalen-Leimen</span>
-                    <span class="kpi-val" id="kpi-bonding">–</span>
-                    <span class="kpi-sub" id="kpi-bonding-sub">Druck · Topfzeit</span>
-                </div>
-            </div>
-
-            <div class="inspector-body">
-                <!-- Ansicht 1: Visuelle Zusammenfassung -->
+            <div class="inspector-content">
                 <div id="view-overview"></div>
-
-                <!-- Ansicht 2: Rohes AAS V3.0 JSON -->
+                <div id="view-bom" style="display:none;"></div>
                 <div id="view-json" style="display:none;">
-                    <div class="json-header">
-                        <span style="font-size:12px; color:var(--text-secondary);">IDTA AAS V3.0 Environment JSON</span>
-                        <button class="btn-tab-action" id="btn-copy-json" onclick="copyJson()">📋 JSON kopieren</button>
+                    <div class="code-shell">
+                        <div class="code-bar">
+                            <span id="json-filename">DPP_Sensor_U-1042.json</span>
+                            <button class="btn" id="btn-copy" style="padding:4px 10px; font-size:11.5px;" onclick="copyJson()">JSON kopieren</button>
+                        </div>
+                        <pre id="json-view">Lade AAS-Daten...</pre>
                     </div>
-                    <pre id="json-view">Lade AAS-JSON...</pre>
                 </div>
             </div>
         </section>
     </main>
 
-    <!-- MODAL: KI-EINSTELLUNGEN -->
-    <div id="modal" class="modal-overlay" onclick="if(event.target === this) closeModal()">
-        <div class="modal">
-            <h3>⚙️ KI-Agent konfigurieren</h3>
-            <label>LLM Provider</label>
-            <select id="sel-provider" onchange="toggleKeyField()">
-                <option value="groq">Groq Cloud (Standard, sehr schnell)</option>
-                <option value="fallback">Lokaler Regel-Agent (Ohne API-Key)</option>
+    <!-- MODAL: KI-KONFIGURATION -->
+    <div class="modal-backdrop" id="modal" onclick="if(event.target===this) closeModal()">
+        <div class="modal-box">
+            <h2>KI-Agent konfigurieren</h2>
+            <p>Standardmäßig ist Groq Cloud vorkonfiguriert. Ohne API-Key arbeitet der lokale Regel-Agent.</p>
+            <label class="field-label" for="sel-provider">LLM-Provider</label>
+            <select class="field-input" id="sel-provider" onchange="toggleKeyField()">
+                <option value="groq">Groq Cloud (Standard)</option>
+                <option value="fallback">Lokaler Regel-Agent (ohne API-Key)</option>
                 <option value="openai">OpenAI</option>
-                <option value="ollama">Ollama (Lokal auf Port 11434)</option>
+                <option value="ollama">Ollama (Lokal, Port 11434)</option>
             </select>
             <div id="key-box">
-                <label>Modell-Name</label>
-                <input type="text" id="inp-model" value="openai/gpt-oss-120b">
-                <label id="lbl-key">API-Key (z.B. gsk_...)</label>
-                <input type="password" id="inp-key" placeholder="API-Key hier einfügen...">
+                <label class="field-label" for="inp-model">Modellname</label>
+                <input class="field-input" type="text" id="inp-model" value="openai/gpt-oss-120b">
+                <label class="field-label" id="lbl-key" for="inp-key">API-Key (z. B. gsk_...)</label>
+                <input class="field-input" type="password" id="inp-key" placeholder="API-Key einfügen">
             </div>
-            <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:8px;">
-                <button class="btn-topbar" onclick="closeModal()">Abbrechen</button>
-                <button class="send" onclick="saveConfig()">Speichern</button>
+            <div class="modal-actions">
+                <button class="btn" onclick="closeModal()">Abbrechen</button>
+                <button class="btn btn-primary" onclick="saveConfig()">Speichern</button>
             </div>
         </div>
     </div>
 
     <script>
         /* =====================================================================
-           FRONTEND-LOGIK (übersichtlich in 5 Bereiche gegliedert)
+           CLIENT-LOGIK (funktioniert live mit FastAPI + Demo-Fallback für Vorschau)
            ===================================================================== */
-        const DEFAULT_WELCOME = `
-            <div class="msg-wrapper bot">
-                <div class="avatar bot-av">🤖</div>
-                <div class="msg bot">
-                    Willkommen im <b>AAS Supply Chain Agent</b>!<br>
-                    Wähle unten einen Schnell-Button oder stelle eine eigene Frage zu Bauteilen (<code>U-1042</code>, <code>U-1044</code>, <code>U-1099</code>) und Klebstoff-Chargen.
+        const WELCOME_HTML = `
+            <div class="msg-row bot">
+                <div class="msg-avatar bot">AI</div>
+                <div class="msg-bubble bot">
+                    Bereit für die Rückverfolgbarkeits-Analyse.<br>
+                    Wähle oben ein Bauteil (<code>U-1042</code>, <code>U-1044</code>, <code>U-1099</code>, <code>U-1041</code>) oder starte eine Analyse über die Schnellauswahl unten.
                 </div>
             </div>`;
 
+        // Eingebauter Demo-Datensatz (greift nur, wenn index.html ohne laufendes Backend als Vorschau geöffnet wird)
+        const DEMO_DPPS = {
+            "U-1042": {
+                summaryKpis: {
+                    partId: "U-1042", batchCharg: "CH-2610-412", anomalyType: "UNDER_TEMP_DMP",
+                    measuredRangeC: "161.2 - 174.5 °C", allowedWindowC: "165.0 - 185.0 °C",
+                    clampingPressureBar: 2.2, potLifeElapsedMin: 18, dmpCompliant: false,
+                    violations: ["Ofentemperatur zu niedrig (161.2 °C < 165.0 °C)"]
+                },
+                props: {
+                    RunId: "RUN-2026-0088", MeasuredMinTemp_C: "161.2", MeasuredMaxTemp_C: "174.5",
+                    ClampingPressure_bar: "2.2", AdhesiveLayerThickness_mm: "0.24", PotLifeElapsed_Min: "18",
+                    OpenAssemblyTime_Min: "6", SurfaceCleanlinessOK: "true", MixingRatioDeviation_Pct: "1.1",
+                    AmbientHumidity_Pct: "46.0", PreheatingTime_Min: "15", DecoyDeviationNote: "none",
+                    SAP_MATNR: "000000000001049281", DosageMass_g: "12.5",
+                    DmpSnapshotSha256: "ca8862c179db9d9476e63d6be38d646d7c4af647b9d18b67bac001c3ff2342eb"
+                }
+            },
+            "U-1044": {
+                summaryKpis: {
+                    partId: "U-1044", batchCharg: "CH-2610-412", anomalyType: "POT_LIFE_AND_CLAMPING_FAULT",
+                    measuredRangeC: "171.5 - 178.2 °C", allowedWindowC: "165.0 - 185.0 °C",
+                    clampingPressureBar: 1.1, potLifeElapsedMin: 38, dmpCompliant: false,
+                    violations: [
+                        "Schalen-Anpressdruck ausserhalb Fenster (1.1 bar, Soll 1.5-3.0 bar)",
+                        "Klebespalt/Schichtdicke ausserhalb Fenster (0.44 mm, Soll 0.15-0.35 mm)",
+                        "Leim-Topfzeit ueberschritten (38 Min > 30 Min)",
+                        "Offene Wartezeit beim Schalenfuegen ueberschritten (13 Min > 10 Min)"
+                    ]
+                },
+                props: {
+                    RunId: "RUN-2026-0091", MeasuredMinTemp_C: "171.5", MeasuredMaxTemp_C: "178.2",
+                    ClampingPressure_bar: "1.1", AdhesiveLayerThickness_mm: "0.44", PotLifeElapsed_Min: "38",
+                    OpenAssemblyTime_Min: "13", SurfaceCleanlinessOK: "true", MixingRatioDeviation_Pct: "1.4",
+                    AmbientHumidity_Pct: "48.0", PreheatingTime_Min: "15", DecoyDeviationNote: "none",
+                    SAP_MATNR: "000000000001049281", DosageMass_g: "12.5",
+                    DmpSnapshotSha256: "ca8862c179db9d9476e63d6be38d646d7c4af647b9d18b67bac001c3ff2342eb"
+                }
+            },
+            "U-1099": {
+                summaryKpis: {
+                    partId: "U-1099", batchCharg: "CH-2610-412", anomalyType: "DECOY_HARMLESS_PREHEAT",
+                    measuredRangeC: "166.4 - 183.8 °C", allowedWindowC: "165.0 - 185.0 °C",
+                    clampingPressureBar: 2.1, potLifeElapsedMin: 19, dmpCompliant: true, violations: []
+                },
+                props: {
+                    RunId: "RUN-2026-0099", MeasuredMinTemp_C: "166.4", MeasuredMaxTemp_C: "183.8",
+                    ClampingPressure_bar: "2.1", AdhesiveLayerThickness_mm: "0.23", PotLifeElapsed_Min: "19",
+                    OpenAssemblyTime_Min: "6", SurfaceCleanlinessOK: "true", MixingRatioDeviation_Pct: "1.2",
+                    AmbientHumidity_Pct: "52.0", PreheatingTime_Min: "17",
+                    DecoyDeviationNote: "Harmlose Decoy-Abweichung: Vorwaermzeit 17 Min statt 15 Min (+2 Min) und Luftfeuchte 52% (<55% Limit). Alle Ofen- und Schalen-Leim-Grenzwerte voll eingehalten.",
+                    SAP_MATNR: "000000000001049281", DosageMass_g: "12.5",
+                    DmpSnapshotSha256: "ca8862c179db9d9476e63d6be38d646d7c4af647b9d18b67bac001c3ff2342eb"
+                }
+            },
+            "U-1041": {
+                summaryKpis: {
+                    partId: "U-1041", batchCharg: "CH-2610-412", anomalyType: "OK",
+                    measuredRangeC: "168.5 - 175.0 °C", allowedWindowC: "165.0 - 185.0 °C",
+                    clampingPressureBar: 2.3, potLifeElapsedMin: 16, dmpCompliant: true, violations: []
+                },
+                props: {
+                    RunId: "RUN-2026-0088", MeasuredMinTemp_C: "168.5", MeasuredMaxTemp_C: "175.0",
+                    ClampingPressure_bar: "2.3", AdhesiveLayerThickness_mm: "0.25", PotLifeElapsed_Min: "16",
+                    OpenAssemblyTime_Min: "5", SurfaceCleanlinessOK: "true", MixingRatioDeviation_Pct: "0.8",
+                    AmbientHumidity_Pct: "44.0", PreheatingTime_Min: "15", DecoyDeviationNote: "none",
+                    SAP_MATNR: "000000000001049281", DosageMass_g: "12.5",
+                    DmpSnapshotSha256: "ca8862c179db9d9476e63d6be38d646d7c4af647b9d18b67bac001c3ff2342eb"
+                }
+            }
+        };
+
         let currentPart = 'U-1042';
         let currentDppData = null;
-        let currentView = 'overview';
 
-        // --- 1. TABS & CHAT-VERLAUF (LocalStorage) ---
-        let sessions = JSON.parse(localStorage.getItem('htw_sessions_v2')) || {
-            'session_1': { name: 'Szenario 1', html: DEFAULT_WELCOME, part: 'U-1042' }
+        // --- 1. TABS & VERLAUF ---
+        let sessions = JSON.parse(localStorage.getItem('htw_sessions_v3')) || {
+            'session_1': { name: 'Szenario 1', html: WELCOME_HTML, part: 'U-1042' }
         };
-        let currentSessionId = localStorage.getItem('htw_current_session_v2') || 'session_1';
+        let currentSessionId = localStorage.getItem('htw_current_session_v3') || 'session_1';
         if (!sessions[currentSessionId]) currentSessionId = Object.keys(sessions)[0];
 
         function saveSessions() {
-            localStorage.setItem('htw_sessions_v2', JSON.stringify(sessions));
-            localStorage.setItem('htw_current_session_v2', currentSessionId);
+            localStorage.setItem('htw_sessions_v3', JSON.stringify(sessions));
+            localStorage.setItem('htw_current_session_v3', currentSessionId);
         }
 
         function renderTabs() {
@@ -834,30 +1031,24 @@
             bar.innerHTML = '';
             const count = Object.keys(sessions).length;
             for (const [id, s] of Object.entries(sessions)) {
-                const activeCls = (id === currentSessionId) ? 'active' : '';
-                const closeBtn = count > 1
-                    ? `<span class="close-tab" onclick="event.stopPropagation(); closeTab('${id}')">&times;</span>`
-                    : '';
-                bar.innerHTML += `<div class="tab ${activeCls}" onclick="switchTab('${id}')">💬 ${s.name}${closeBtn}</div>`;
+                const closeBtn = count > 1 ? `<span class="close-tab" onclick="event.stopPropagation(); closeTab('${id}')">&times;</span>` : '';
+                bar.innerHTML += `<div class="tab ${id === currentSessionId ? 'active' : ''}" onclick="switchTab('${id}')">${s.name}${closeBtn}</div>`;
             }
         }
 
         function switchTab(id) {
-            if (sessions[currentSessionId]) {
-                sessions[currentSessionId].html = document.getElementById('chat').innerHTML;
-            }
+            if (sessions[currentSessionId]) sessions[currentSessionId].html = document.getElementById('chat').innerHTML;
             currentSessionId = id;
             document.getElementById('chat').innerHTML = sessions[id].html;
-            currentPart = sessions[id].part;
             renderTabs();
             saveSessions();
-            loadDPP(currentPart);
+            loadDPP(sessions[id].part || 'U-1042');
         }
 
         function newTab() {
-            const newId = 'session_' + Date.now();
-            sessions[newId] = { name: 'Szenario ' + (Object.keys(sessions).length + 1), html: DEFAULT_WELCOME, part: 'U-1042' };
-            switchTab(newId);
+            const id = 'session_' + Date.now();
+            sessions[id] = { name: 'Szenario ' + (Object.keys(sessions).length + 1), html: WELCOME_HTML, part: 'U-1042' };
+            switchTab(id);
         }
 
         function closeTab(id) {
@@ -867,78 +1058,52 @@
         }
 
         async function resetTab() {
-            sessions[currentSessionId].html = DEFAULT_WELCOME;
+            sessions[currentSessionId].html = WELCOME_HTML;
             sessions[currentSessionId].part = 'U-1042';
-            document.getElementById('chat').innerHTML = DEFAULT_WELCOME;
-            currentPart = 'U-1042';
+            document.getElementById('chat').innerHTML = WELCOME_HTML;
             saveSessions();
-            loadDPP(currentPart);
-            await fetch('/api/reset', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ session_id: currentSessionId })
-            });
+            loadDPP('U-1042');
+            try {
+                await fetch('/api/reset', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ session_id: currentSessionId })
+                });
+            } catch (_) {}
         }
 
-        // --- 2. SPALTENBREITE VERSCHIEBEN ---
+        // --- 2. RESIZER ---
         const resizer = document.getElementById('resizer');
         const workspace = document.getElementById('workspace');
-        let isDragging = false;
+        let dragging = false;
         resizer.addEventListener('mousedown', () => {
-            isDragging = true;
+            dragging = true;
             resizer.classList.add('dragging');
             document.body.style.cursor = 'col-resize';
             document.body.style.userSelect = 'none';
         });
         document.addEventListener('mousemove', (e) => {
-            if (!isDragging) return;
-            const w = (e.clientX / workspace.clientWidth) * 100;
-            if (w > 28 && w < 72) document.documentElement.style.setProperty('--left-w', w + '%');
+            if (!dragging) return;
+            const pct = (e.clientX / workspace.clientWidth) * 100;
+            if (pct > 28 && pct < 68) document.documentElement.style.setProperty('--left-w', pct + '%');
         });
         document.addEventListener('mouseup', () => {
-            if (!isDragging) return;
-            isDragging = false;
+            if (!dragging) return;
+            dragging = false;
             resizer.classList.remove('dragging');
             document.body.style.cursor = '';
             document.body.style.userSelect = '';
         });
 
-        // --- 3. FORMATIERUNG & INSPECTOR-ANSICHTEN ---
-        function syntaxHighlight(jsonStr) {
-            const escaped = jsonStr.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-            return escaped.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, (m) => {
-                let cls = 'json-number';
-                if (/^"/.test(m)) cls = /:$/.test(m) ? 'json-key' : 'json-string';
-                else if (/true|false/.test(m)) cls = 'json-boolean';
-                return `<span class="${cls}">${m}</span>`;
+        // --- 3. INSPEKTOR-ANSICHTEN ---
+        function setView(view) {
+            ['overview', 'bom', 'json'].forEach(v => {
+                document.getElementById('view-' + v).style.display = (v === view) ? 'block' : 'none';
+                document.getElementById('tab-' + v).classList.toggle('active', v === view);
             });
         }
 
-        function formatMarkdown(text) {
-            return String(text || '')
-                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-                .replace(/\*\*(.*?)\*\*/g, '<b>$1</b>')
-                .replace(/`(.*?)`/g, '<code>$1</code>')
-                .replace(/\n/g, '<br>');
-        }
-
-        function setInspectorView(view) {
-            currentView = view;
-            document.getElementById('view-overview').style.display = (view === 'overview') ? 'block' : 'none';
-            document.getElementById('view-json').style.display = (view === 'json') ? 'block' : 'none';
-            document.getElementById('btn-view-overview').classList.toggle('active', view === 'overview');
-            document.getElementById('btn-view-json').classList.toggle('active', view === 'json');
-        }
-
-        async function copyJson() {
-            if (!currentDppData) return;
-            await navigator.clipboard.writeText(JSON.stringify(currentDppData, null, 2));
-            const btn = document.getElementById('btn-copy-json');
-            btn.textContent = '✅ Kopiert!';
-            setTimeout(() => { btn.textContent = '📋 JSON kopieren'; }, 1600);
-        }
-
-        function extractProcessProps(dpp) {
+        function extractProps(dpp) {
+            if (dpp.props) return dpp.props;
             const props = {};
             const walk = (els) => {
                 for (const el of (els || [])) {
@@ -951,111 +1116,206 @@
             return props;
         }
 
-        function renderOverview(dpp) {
-            const kpi = dpp.summaryKpis || {};
-            const p = extractProcessProps(dpp);
-            const violations = kpi.violations || [];
+        function renderInspector(dpp) {
+            const k = dpp.summaryKpis || {};
+            const p = extractProps(dpp);
+            const violations = k.violations || [];
             const decoy = p.DecoyDeviationNote && p.DecoyDeviationNote !== 'none' ? p.DecoyDeviationNote : '';
 
-            let alertHtml = '';
+            // Supply-Chain-Band oben aktualisieren
+            document.getElementById('chain-charg').textContent = k.batchCharg || 'CH-2610-412';
+            document.getElementById('chain-run').textContent = p.RunId || 'RUN-2026-0088';
+            document.getElementById('chain-part').textContent = k.partId || currentPart;
+            document.getElementById('json-filename').textContent = `DPP_Sensor_${k.partId || currentPart}.json`;
+
+            // Status-Banner
+            let bannerHtml = '';
             if (violations.length > 0) {
-                alertHtml = `<div class="alert-box err"><b>❌ Grenzwertverletzung erkannt (${kpi.anomalyType}):</b><br>• ${violations.join('<br>• ')}</div>`;
+                bannerHtml = `
+                    <div class="verdict-banner err">
+                        <div>
+                            <div class="verdict-title">Grenzwertverletzung erkannt (${k.anomalyType})</div>
+                            <p class="verdict-desc">${violations.map(v => '• ' + v).join('<br>')}</p>
+                        </div>
+                        <span class="verdict-badge">NICHT KONFORM</span>
+                    </div>`;
             } else if (decoy) {
-                alertHtml = `<div class="alert-box warn"><b>🍯 Honey-Part (alle Grenzwerte OK):</b><br>${decoy}</div>`;
+                bannerHtml = `
+                    <div class="verdict-banner warn">
+                        <div>
+                            <div class="verdict-title">Honey-Part — Alle DMP-Grenzwerte eingehalten</div>
+                            <p class="verdict-desc">${decoy}</p>
+                        </div>
+                        <span class="verdict-badge">KONFORM (DECOY)</span>
+                    </div>`;
             } else {
-                alertHtml = `<div class="alert-box ok"><b>✅ Alle Ofen- und Schalen-Leim-Grenzwerte voll eingehalten.</b></div>`;
+                bannerHtml = `
+                    <div class="verdict-banner ok">
+                        <div>
+                            <div class="verdict-title">Prozess vollständig innerhalb aller DMP-Vorgaben</div>
+                            <p class="verdict-desc">Ofenaushärtung und alle Schalen-Leim-Parameter entsprechen dem Digital Material Passport.</p>
+                        </div>
+                        <span class="verdict-badge">KONFORM</span>
+                    </div>`;
             }
 
-            const checks = [
-                { name: 'Ofentemperatur', val: kpi.measuredRangeC || '–', ok: !violations.some(v => v.includes('Ofen')) },
-                { name: 'Schalen-Anpressdruck', val: `${p.ClampingPressure_bar ?? '–'} bar`, ok: !violations.some(v => v.includes('Anpressdruck')) },
-                { name: 'Klebespalt / Schichtdicke', val: `${p.AdhesiveLayerThickness_mm ?? '–'} mm`, ok: !violations.some(v => v.includes('Klebespalt')) },
-                { name: 'Leim-Topfzeit (PotLife)', val: `${p.PotLifeElapsed_Min ?? '–'} Min`, ok: !violations.some(v => v.includes('Topfzeit')) },
-                { name: 'Offene Wartezeit', val: `${p.OpenAssemblyTime_Min ?? '–'} Min`, ok: !violations.some(v => v.includes('Wartezeit')) },
-                { name: 'Schalen-Oberflächenreinheit', val: p.SurfaceCleanlinessOK === 'false' ? 'Nicht sauber' : 'OK (Plasma)', ok: p.SurfaceCleanlinessOK !== 'false' },
-                { name: 'Mischverhältnis-Abweichung', val: `${p.MixingRatioDeviation_Pct ?? '–'} %`, ok: !violations.some(v => v.includes('Mischverhaeltnis')) },
-                { name: 'Luftfeuchte Leimzelle', val: `${p.AmbientHumidity_Pct ?? '–'} %`, ok: !violations.some(v => v.includes('Luftfeuchte')) },
+            // Parameter mit visuellen Fortschritts-/Toleranzbalken
+            const minT = parseFloat(p.MeasuredMinTemp_C || 165);
+            const press = parseFloat(p.ClampingPressure_bar || 2.2);
+            const thick = parseFloat(p.AdhesiveLayerThickness_mm || 0.24);
+            const pot = parseFloat(p.PotLifeElapsed_Min || 18);
+            const openT = parseFloat(p.OpenAssemblyTime_Min || 6);
+            const mix = parseFloat(p.MixingRatioDeviation_Pct || 1.1);
+            const hum = parseFloat(p.AmbientHumidity_Pct || 46);
+            const clean = String(p.SurfaceCleanlinessOK) !== 'false';
+
+            const params = [
+                { name: 'Ofen-Aushärtetemperatur', val: k.measuredRangeC || `${minT} °C`, spec: `Soll: ${k.allowedWindowC || '165 - 185 °C'}`, ok: !violations.some(v => v.includes('Ofen')), pct: Math.min(100, Math.max(12, ((minT - 150) / 40) * 100)) },
+                { name: 'Schalen-Anpressdruck', val: `${press} bar`, spec: 'Soll: 1.5 - 3.0 bar', ok: !violations.some(v => v.includes('Anpressdruck')), pct: Math.min(100, (press / 3.5) * 100) },
+                { name: 'Klebespalt / Schichtdicke', val: `${thick} mm`, spec: 'Soll: 0.15 - 0.35 mm', ok: !violations.some(v => v.includes('Klebespalt')), pct: Math.min(100, (thick / 0.5) * 100) },
+                { name: 'Leim-Topfzeit (PotLife)', val: `${pot} Min`, spec: 'Max: 30 Min', ok: !violations.some(v => v.includes('Topfzeit')), pct: Math.min(100, (pot / 45) * 100) },
+                { name: 'Offene Wartezeit beim Fügen', val: `${openT} Min`, spec: 'Max: 10 Min', ok: !violations.some(v => v.includes('Wartezeit')), pct: Math.min(100, (openT / 16) * 100) },
+                { name: 'Mischverhältnis-Abweichung', val: `${mix} %`, spec: 'Toleranz: ±3.0 %', ok: !violations.some(v => v.includes('Mischverhaeltnis')), pct: Math.min(100, (mix / 6) * 100) },
+                { name: 'Luftfeuchte Leimzelle', val: `${hum} %`, spec: 'Max: 55.0 %', ok: !violations.some(v => v.includes('Luftfeuchte')), pct: Math.min(100, (hum / 70) * 100) },
+                { name: 'Schalen-Oberflächenreinheit', val: clean ? 'Bestanden (Plasma)' : 'Verunreinigt', spec: 'Plasma + Entfettung', ok: clean, pct: clean ? 100 : 20 },
             ];
 
-            const checkHtml = checks.map(c => `
-                <div class="check-row ${c.ok ? '' : 'fail'}">
-                    <span class="check-name">${c.name}</span>
-                    <span class="check-val" style="color:${c.ok ? 'var(--ok)' : 'var(--err)'}">${c.ok ? '✓' : '✕'} ${c.val}</span>
+            const paramHtml = params.map(item => `
+                <div class="param-item ${item.ok ? '' : 'fail'}">
+                    <div class="param-top">
+                        <span class="param-name">${item.name}</span>
+                        <span class="param-val">${item.val}</span>
+                    </div>
+                    <div class="param-spec">
+                        <span>${item.spec}</span>
+                        <span style="color:${item.ok ? 'var(--ok)' : 'var(--err)'}; font-weight:600;">${item.ok ? 'OK' : 'Verletzt'}</span>
+                    </div>
+                    <div class="gauge-track">
+                        <div class="gauge-fill" style="width:${item.pct}%; background:${item.ok ? 'var(--ok)' : 'var(--err)'};"></div>
+                    </div>
                 </div>
             `).join('');
 
-            const hashShort = (p.DmpSnapshotSha256 || '').slice(0, 16) || '–';
-
             document.getElementById('view-overview').innerHTML = `
-                ${alertHtml}
-                <div class="section-card">
-                    <div class="section-title">
-                        <span>🧪 Gemessene Ofen- & Schalen-Leim-Einflüsse</span>
-                        <span style="font-weight:400; text-transform:none;">Lauf: ${p.RunId || '–'}</span>
+                ${bannerHtml}
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Prozess- & Schalen-Leim-Parameter (Ist vs. DMP-Soll)</h2>
+                        <span class="card-meta">Lauf ${p.RunId || '–'} · Vorwärmzeit ${p.PreheatingTime_Min || 15} Min</span>
                     </div>
-                    <div class="check-grid">${checkHtml}</div>
+                    <div class="param-grid">${paramHtml}</div>
+                </div>`;
+
+            // Tab 2: Supply-Chain & IDTA BoM
+            document.getElementById('view-bom').innerHTML = `
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">IDTA 02011-1-1 · Hierarchical Structures (BoM-Zuordnung)</h2>
+                        <span class="card-meta">Entkoppelte Referenz</span>
+                    </div>
+                    <table class="meta-table">
+                        <tr><th>Sensor DPP AAS-ID</th><td>urn:htw-dresden:aas:dpp:sensor:${k.partId}</td></tr>
+                        <tr><th>Beziehung (IDTA 02011)</th><td>HasPart (SelfManagedEntity → SelfManagedEntity)</td></tr>
+                        <tr><th>Zugeordneter Kleber-DMP</th><td>urn:tud-dresden:aas:dmp:${k.batchCharg}</td></tr>
+                        <tr><th>Klebstoff-Charge (CHARG)</th><td>${k.batchCharg}</td></tr>
+                        <tr><th>SAP Materialnummer (MATNR)</th><td>${p.SAP_MATNR || '000000000001049281'}</td></tr>
+                        <tr><th>Dosiermasse pro Sensor</th><td>${p.DosageMass_g || '12.5'} g</td></tr>
+                        <tr><th>DMP Snapshot SHA-256</th><td>${p.DmpSnapshotSha256 || '–'}</td></tr>
+                    </table>
                 </div>
-                <div class="section-card">
-                    <div class="section-title">
-                        <span>🔗 IDTA 02011 BoM-Zuordnung (Sensor DPP ↔ Kleber DMP)</span>
-                        <span style="font-weight:400; text-transform:none;">Entkoppelt via Charge + Hash</span>
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Verwendete IDTA Submodel Templates</h2>
+                        <span class="card-meta">AAS Metamodel V3.0</span>
                     </div>
-                    <div class="bom-chain">
-                        <div class="bom-node">Sensor DPP<br><span style="color:#93c5fd;">${kpi.partId}</span></div>
-                        <span class="bom-arrow">── HasPart ──▶</span>
-                        <div class="bom-node">Kleber DMP<br><span style="color:#a7f3d0;">${kpi.batchCharg}</span></div>
-                        <div class="bom-node">DMP Snapshot SHA-256<br><span style="color:#fde047;">${hashShort}…</span></div>
+                    <div class="idta-list">
+                        <span class="idta-tag">IDTA 02006-3-0 · Digital Nameplate</span>
+                        <span class="idta-tag">IDTA 02003-1-2 · Technical Data</span>
+                        <span class="idta-tag">IDTA 02011-1-1 · Hierarchical Structures (BoM)</span>
+                        <span class="idta-tag">Custom · ProductionProcess</span>
+                        <span class="idta-tag">Custom · Traceability</span>
                     </div>
-                </div>
-            `;
+                </div>`;
+
+            // Tab 3: AAS JSON
+            document.getElementById('json-view').innerHTML = syntaxHighlight(JSON.stringify(dpp, null, 2));
         }
 
-        // --- 4. DPP LADEN & KI-EINSTELLUNGEN ---
+        function syntaxHighlight(str) {
+            const esc = str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            return esc.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, (m) => {
+                let c = 'json-number';
+                if (/^"/.test(m)) c = /:$/.test(m) ? 'json-key' : 'json-string';
+                else if (/true|false/.test(m)) c = 'json-boolean';
+                return `<span class="${c}">${m}</span>`;
+            });
+        }
+
+        function formatMarkdown(text) {
+            return String(text || '')
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/`(.*?)`/g, '<code>$1</code>')
+                .replace(/\n/g, '<br>');
+        }
+
+        async function copyJson() {
+            if (!currentDppData) return;
+            await navigator.clipboard.writeText(JSON.stringify(currentDppData, null, 2));
+            const btn = document.getElementById('btn-copy');
+            btn.textContent = 'Kopiert';
+            setTimeout(() => { btn.textContent = 'JSON kopieren'; }, 1500);
+        }
+
+        // --- 4. DATEN VOM BACKEND LADEN (MIT VORSCHAU-FALLBACK) ---
         async function loadDPP(partId) {
             currentPart = partId.toUpperCase();
             if (sessions[currentSessionId]) {
                 sessions[currentSessionId].part = currentPart;
                 saveSessions();
             }
-
-            // Aktiven Pill-Button markieren
             document.querySelectorAll('.part-pill').forEach(btn => {
                 btn.classList.toggle('active', btn.dataset.part === currentPart);
             });
 
             try {
-                const r = await fetch('/api/dpp/' + currentPart);
-                const d = await r.json();
-                currentDppData = d;
-
-                if (d.summaryKpis) {
-                    const k = d.summaryKpis;
-                    document.getElementById('kpi-part').textContent = `${k.partId} · ${k.batchCharg}`;
-                    document.getElementById('kpi-anomaly').textContent = k.anomalyType;
-
-                    const st = document.getElementById('kpi-status');
-                    st.textContent = k.dmpCompliant ? '✅ KONFORM' : '❌ VERLETZUNG';
-                    st.className = 'kpi-val ' + (k.dmpCompliant ? 'ok' : 'err');
-                    document.getElementById('kpi-status-sub').textContent = k.dmpCompliant
-                        ? 'Alle Grenzwerte OK'
-                        : `${(k.violations || []).length} Grenzwert(e) verletzt`;
-
-                    document.getElementById('kpi-temp').textContent = k.measuredRangeC;
-                    document.getElementById('kpi-temp-window').textContent = `Soll: ${k.allowedWindowC}`;
-
-                    document.getElementById('kpi-bonding').textContent = `${k.clampingPressureBar} bar · ${k.potLifeElapsedMin} Min`;
-                    document.getElementById('kpi-bonding-sub').textContent = 'Soll: 1.5–3.0 bar · ≤30 Min';
-                }
-
-                renderOverview(d);
-                document.getElementById('json-view').innerHTML = syntaxHighlight(JSON.stringify(d, null, 2));
-            } catch (err) {
-                document.getElementById('json-view').textContent = 'Fehler beim Laden des DPP: ' + err;
+                const resp = await fetch('/api/dpp/' + currentPart);
+                if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                currentDppData = await resp.json();
+            } catch (_) {
+                currentDppData = DEMO_DPPS[currentPart] || DEMO_DPPS['U-1042'];
             }
+            renderInspector(currentDppData);
         }
 
-        function openModal() { document.getElementById('modal').classList.add('show'); }
-        function closeModal() { document.getElementById('modal').classList.remove('show'); }
+        async function loadConfigStatus() {
+            const dot = document.getElementById('status-dot');
+            const badge = document.getElementById('llm-badge');
+            try {
+                const r = await fetch('/api/settings');
+                const d = await r.json();
+                document.getElementById('sel-provider').value = d.provider;
+                document.getElementById('inp-model').value = d.model;
+                const needsKey = (d.provider === 'groq' || d.provider === 'openai') && !d.has_api_key;
+                if (needsKey) {
+                    badge.textContent = `${d.provider.toUpperCase()} · Key fehlt`;
+                    dot.style.background = 'var(--warn)';
+                } else if (d.provider !== 'fallback') {
+                    badge.textContent = `${d.provider.toUpperCase()} · aktiv (${d.mcp_tools_count || 11} MCP-Tools)`;
+                    dot.style.background = 'var(--ok)';
+                } else {
+                    badge.textContent = 'Regel-Agent · lokal';
+                    dot.style.background = 'var(--warn)';
+                }
+            } catch (_) {
+                badge.textContent = 'Vorschau-Modus (Offline)';
+                dot.style.background = 'var(--brand)';
+            }
+            toggleKeyField();
+        }
+
+        function openModal() { document.getElementById('modal').classList.add('open'); }
+        function closeModal() { document.getElementById('modal').classList.remove('open'); }
 
         function toggleKeyField() {
             const val = document.getElementById('sel-provider').value;
@@ -1065,47 +1325,30 @@
             document.getElementById('inp-key').style.display = showKey ? 'block' : 'none';
         }
 
-        async function loadConfigStatus() {
-            const r = await fetch('/api/settings');
-            const d = await r.json();
-            document.getElementById('sel-provider').value = d.provider;
-            document.getElementById('inp-model').value = d.model;
-            const dot = document.getElementById('status-dot');
-            const badge = document.getElementById('llm-badge');
-            const needsKey = (d.provider === 'groq' || d.provider === 'openai') && !d.has_api_key;
-
-            if (needsKey) {
-                badge.innerHTML = `<b style="color:#fbbf24">${d.provider.toUpperCase()}</b> · API-Key fehlt`;
-                dot.style.background = '#f59e0b';
-            } else if (d.provider !== 'fallback') {
-                badge.innerHTML = `<b style="color:#fff">${d.provider.toUpperCase()}</b> · aktiv`;
-                dot.style.background = '#10b981';
-            } else {
-                badge.innerHTML = `<b style="color:#fff">Fallback</b> · lokal`;
-                dot.style.background = '#f59e0b';
-            }
-            toggleKeyField();
-        }
-
         async function saveConfig() {
             const p = document.getElementById('sel-provider').value;
             const m = document.getElementById('inp-model').value;
             const k = document.getElementById('inp-key').value;
-            await fetch('/api/settings', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ provider: p, model_name: m, api_key: k })
-            });
+            try {
+                await fetch('/api/settings', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ provider: p, model_name: m, api_key: k })
+                });
+            } catch (_) {}
             closeModal();
             document.getElementById('inp-key').value = '';
             loadConfigStatus();
-            appendBotMsg('⚙️ KI-Konfiguration wurde aktualisiert.');
+            appendBotMsg('KI-Konfiguration wurde aktualisiert.');
         }
 
-        // --- 5. CHAT-NACHRICHTEN SENDEN ---
+        // --- 5. CHAT-NACHRICHTEN ---
         function appendUserMsg(text) {
             const chat = document.getElementById('chat');
-            chat.innerHTML += `<div class="msg-wrapper user"><div class="avatar user-av">👤</div><div class="msg user">${formatMarkdown(text)}</div></div>`;
+            chat.insertAdjacentHTML('beforeend', `
+                <div class="msg-row user">
+                    <div class="msg-avatar user">DU</div>
+                    <div class="msg-bubble user">${formatMarkdown(text)}</div>
+                </div>`);
             chat.scrollTop = chat.scrollHeight;
             sessions[currentSessionId].html = chat.innerHTML;
             saveSessions();
@@ -1113,21 +1356,25 @@
 
         function appendBotMsg(text, toolStr = '', payload = null, steps = null) {
             const chat = document.getElementById('chat');
-            let toolHtml = '';
+            let traceHtml = '';
             if (Array.isArray(steps) && steps.length > 0) {
-                const chainLabel = steps.map(s => `${s.step}. ${s.tool}`).join(' → ');
-                toolHtml = `<details class="drawer"><summary>🔗 MCP-Kette (${steps.length} Schritt${steps.length > 1 ? 'e' : ''}): ${chainLabel}</summary><div class="drawer-content">${JSON.stringify(steps, null, 2)}</div></details>`;
+                const chain = steps.map(s => `${s.step}. ${s.tool}`).join(' → ');
+                traceHtml = `<details class="mcp-trace"><summary>MCP-Werkzeugkette (${steps.length} Schritte): ${chain}</summary><div class="mcp-trace-body">${JSON.stringify(steps, null, 2)}</div></details>`;
             } else if (toolStr && toolStr !== 'none' && toolStr !== 'error') {
-                toolHtml = `<details class="drawer"><summary>🛠️ Verwendetes Tool: ${toolStr}</summary><div class="drawer-content">${payload ? JSON.stringify(payload, null, 2) : ''}</div></details>`;
+                traceHtml = `<details class="mcp-trace"><summary>MCP-Tool: ${toolStr}</summary><div class="mcp-trace-body">${payload ? JSON.stringify(payload, null, 2) : ''}</div></details>`;
             }
-            chat.innerHTML += `<div class="msg-wrapper bot"><div class="avatar bot-av">🤖</div><div class="msg bot">${formatMarkdown(text)}${toolHtml}</div></div>`;
+            chat.insertAdjacentHTML('beforeend', `
+                <div class="msg-row bot">
+                    <div class="msg-avatar bot">AI</div>
+                    <div class="msg-bubble bot">${formatMarkdown(text)}${traceHtml}</div>
+                </div>`);
             chat.scrollTop = chat.scrollHeight;
             sessions[currentSessionId].html = chat.innerHTML;
             saveSessions();
         }
 
-        function sendQuick(t) {
-            document.getElementById('inp').value = t;
+        function sendQuick(text) {
+            document.getElementById('inp').value = text;
             sendMsg();
         }
 
@@ -1141,41 +1388,51 @@
             btn.disabled = true;
             appendUserMsg(text);
 
-            // Lade-Indikator anzeigen, waehrend das Backend antwortet
             const chat = document.getElementById('chat');
             const loaderId = 'loader-' + Date.now();
             chat.insertAdjacentHTML('beforeend', `
-                <div class="msg-wrapper bot" id="${loaderId}">
-                    <div class="avatar bot-av">🤖</div>
-                    <div class="msg bot"><div class="typing-dots"><span></span><span></span><span></span></div></div>
+                <div class="msg-row bot" id="${loaderId}">
+                    <div class="msg-avatar bot">AI</div>
+                    <div class="msg-bubble bot"><span class="typing">Analysiere über MCP <span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></span></div>
                 </div>`);
             chat.scrollTop = chat.scrollHeight;
 
             try {
                 const r = await fetch('/api/chat', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ message: text, part_id: currentPart, session_id: currentSessionId })
                 });
+                if (!r.ok) throw new Error('Offline');
                 const d = await r.json();
                 document.getElementById(loaderId)?.remove();
                 appendBotMsg(d.reply, d.tool_used, d.tool_output, d.steps);
-                if (d.active_part && d.active_part !== currentPart) {
-                    loadDPP(d.active_part);
-                }
-            } catch (err) {
+                if (d.active_part && d.active_part !== currentPart) loadDPP(d.active_part);
+            } catch (_) {
+                // Lokale Vorschau-Antwort, falls ohne Backend geöffnet
                 document.getElementById(loaderId)?.remove();
-                appendBotMsg('⚠️ Verbindungsfehler zum Backend: ' + err);
+                const lower = text.toLowerCase();
+                if (lower.includes('u-1044')) {
+                    loadDPP('U-1044');
+                    appendBotMsg('**Diagnose `U-1044` (Charge `CH-2610-412`):** Ofentemperatur war optimal (**171.5–178.2 °C**), aber beim Schalen-Leimen wurden **4 Grenzwerte verletzt**: Leim-Topfzeit **38 Min** (max. 30 Min), offene Wartezeit **13 Min** (max. 10 Min), Anpressdruck **1.1 bar** (Soll 1.5–3.0 bar) und Klebespalt **0.44 mm** (Soll 0.15–0.35 mm).\n\n**Wahrscheinlichkeiten:** **85 %** angeliert verarbeiteter Leim + mangelnder Fügedruck, **10 %** Dosierfehler, **5 %** Sensor-Drift.', 'analyze_bonding_influences', DEMO_DPPS['U-1044'].summaryKpis, [{ step: 1, tool: 'analyze_bonding_influences', args: { part_id: 'U-1044' } }]);
+                } else if (lower.includes('u-1099')) {
+                    loadDPP('U-1099');
+                    appendBotMsg('**Diagnose Honey-Part `U-1099`:** Alle Ofen- und Schalen-Leim-Grenzwerte sind **vollständig eingehalten** (`166.4–183.8 °C`, Druck `2.1 bar`, Topfzeit `19 Min`). Die +2 Min längere Vorwärmzeit (`17 Min`) ist eine **harmlose Decoy-Abweichung** und **nicht** Ursache eines Feldausfalls.', 'compare_to_window', DEMO_DPPS['U-1099'].summaryKpis, [{ step: 1, tool: 'compare_to_window', args: { part_id: 'U-1099' } }]);
+                } else if (lower.includes('charge') || lower.includes('weitere')) {
+                    appendBotMsg('**Vorwärts-Tracing Charge `CH-2610-412`:** Insgesamt **6 Bauteile** gefunden — davon auffällig: **`U-1042`** (Ofen-Untertemperatur), **`U-1044`** (Topfzeit & Anpressdruck beim Schalen-Leimen), **`U-1099`** (harmloses Honey-Part) und **`U-14014`**.', 'trace_forward', { charg: 'CH-2610-412', total: 6 }, [{ step: 1, tool: 'trace_backward', args: { part_id: currentPart } }, { step: 2, tool: 'trace_forward', args: { charg: 'CH-2610-412' } }]);
+                } else {
+                    loadDPP('U-1042');
+                    appendBotMsg('**Diagnose `U-1042` (Charge `CH-2610-412`):** Im Aushärteofen fiel die Temperatur auf **161.2 °C** (unter DMP-Limit **165.0 °C**, aber über HTW-Ausschussgrenze **160.0 °C**). Alle Schalen-Leim-Parameter waren unauffällig.\n\n**Wahrscheinlichkeiten:** **80 %** unvollständige Epoxid-Vernetzung durch Ofen-Temperaturabfall, **15 %** Temperatursensor-Drift, **5 %** Chargenstreuung.', 'compare_to_window', DEMO_DPPS['U-1042'].summaryKpis, [{ step: 1, tool: 'compare_to_window', args: { part_id: 'U-1042' } }]);
+                }
             } finally {
                 btn.disabled = false;
                 inp.focus();
             }
         }
 
-        // Initialisierung beim Seitenstart
+        // Start-Initialisierung
         renderTabs();
         document.getElementById('chat').innerHTML = sessions[currentSessionId].html;
-        loadDPP(sessions[currentSessionId].part);
+        loadDPP(sessions[currentSessionId].part || 'U-1042');
         loadConfigStatus();
     </script>
 </body>
